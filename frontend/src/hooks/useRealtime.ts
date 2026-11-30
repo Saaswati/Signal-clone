@@ -1,0 +1,140 @@
+/** Wires the WebSocket to the stores. Mounted once by AppShell. */
+import { useEffect } from "react";
+import { api } from "@/lib/api";
+import { describeMessage } from "@/lib/messageText";
+import { notifyIncoming } from "@/lib/notify";
+import { RealtimeSocket, socketRef } from "@/lib/socket";
+import type { Message, ServerEvent } from "@/lib/types";
+import { useAuth } from "@/store/auth";
+import { useChat } from "@/store/chat";
+import { useUI } from "@/store/ui";
+
+/** Is the user actually looking at this conversation right now? */
+export function isViewing(conversationId: number) {
+  return (
+    useChat.getState().selectedId === conversationId &&
+    useUI.getState().nav === "chats" &&
+    typeof document !== "undefined" &&
+    document.visibilityState === "visible"
+  );
+}
+
+export function markConversationRead(conversationId: number, messageId: number) {
+  useChat.getState().markReadLocal(conversationId, messageId);
+  api.markRead(conversationId, messageId).catch(() => {});
+}
+
+async function onIncoming(m: Message, meId: number) {
+  const chat = useChat.getState();
+  if (!chat.conversations[m.conversation_id]) {
+    // First message of a new chat or group we were just added to.
+    await chat.refreshConversation(m.conversation_id);
+  }
+  useChat.getState().ingestMessage(m, meId);
+  if (m.kind !== "text" || m.sender_id === meId) return;
+
+  // Our device has it: this is what turns the sender's tick into a double tick.
+  socketRef.send({ type: "delivered", message_ids: [m.id] });
+
+  if (isViewing(m.conversation_id)) {
+    markConversationRead(m.conversation_id, m.id);
+    return;
+  }
+  const conv = useChat.getState().conversations[m.conversation_id];
+  if (!conv || conv.is_muted) return;
+  const sender = useChat.getState().users[m.sender_id ?? 0];
+  const senderName = sender?.nickname || sender?.display_name || "Someone";
+  notifyIncoming({
+    title: conv.type === "group" ? `${senderName} @ ${conv.title}` : conv.title,
+    body: describeMessage(m, meId, useChat.getState().users),
+    onOpen: () => {
+      useUI.getState().setNav("chats");
+      useChat.getState().select(m.conversation_id);
+    },
+  });
+}
+
+function handle(e: ServerEvent, meId: number) {
+  const chat = useChat.getState();
+  switch (e.type) {
+    case "message.new":
+      void onIncoming(e.message, meId);
+      break;
+    case "message.status":
+      chat.applyStatus(e.conversation_id, e.updates);
+      break;
+    case "message.reactions":
+      chat.applyReactions(e.conversation_id, e.message_id, e.reactions);
+      break;
+    case "message.deleted":
+      chat.applyDeleted(e.conversation_id, e.message_id);
+      break;
+    case "message.expired":
+      chat.applyExpired(e.conversation_id, e.message_ids);
+      break;
+    case "conversation.changed":
+      void chat.refreshConversation(e.conversation_id);
+      break;
+    case "conversation.removed": {
+      const title = chat.conversations[e.conversation_id]?.title;
+      chat.removeConversation(e.conversation_id);
+      if (title) useUI.getState().toast(`You were removed from "${title}"`);
+      break;
+    }
+    case "conversation.read":
+      chat.markReadLocal(e.conversation_id, e.message_id);
+      break;
+    case "typing":
+      chat.setTyping(e.conversation_id, e.user_id, e.is_typing);
+      break;
+    case "presence":
+      chat.applyPresence(e.user_id, { is_online: e.is_online, last_seen_at: e.last_seen_at });
+      break;
+    case "user.updated":
+      chat.applyUser(e.user);
+      break;
+  }
+}
+
+export function useRealtime() {
+  const meId = useAuth((s) => s.me?.id);
+
+  useEffect(() => {
+    const token = localStorage.getItem("signal.token");
+    if (!meId || !token) return;
+
+    const socket = new RealtimeSocket(token, {
+      onEvent: (e) => handle(e, meId),
+      // On every (re)connect, resync whatever we may have missed.
+      onOpen: () => {
+        const chat = useChat.getState();
+        void chat.loadConversations();
+        if (chat.selectedId) void chat.loadMessages(chat.selectedId, true);
+      },
+      onStatusChange: (c) => useUI.getState().setConnected(c),
+    });
+    socketRef.set(socket);
+    socket.connect();
+    return () => {
+      socket.close();
+      socketRef.set(null);
+    };
+  }, [meId]);
+
+  // Expire stale typing indicators (if the "stopped typing" event was lost).
+  useEffect(() => {
+    const t = setInterval(() => {
+      const { typing } = useChat.getState();
+      const now = Date.now();
+      let changed = false;
+      const next: typeof typing = {};
+      for (const [cid, users] of Object.entries(typing)) {
+        const alive = Object.fromEntries(Object.entries(users).filter(([, exp]) => exp > now));
+        if (Object.keys(alive).length !== Object.keys(users).length) changed = true;
+        next[Number(cid)] = alive;
+      }
+      if (changed) useChat.setState({ typing: next });
+    }, 2000);
+    return () => clearInterval(t);
+  }, []);
+}

@@ -1,0 +1,67 @@
+import { mediaUrl } from "@/lib/api";
+import { avatarColor } from "@/lib/colors";
+import { initials } from "@/lib/format";
+import type { Conversation, User } from "@/lib/types";
+import s from "./common.module.css";
+import { Icon } from "./Icon";
+
+interface Props {
+  name: string;
+  color: string;
+  url?: string | null;
+  size?: number;
+  kind?: "user" | "group" | "note";
+  online?: boolean;
+}
+
+export function Avatar({ name, color, url, size = 48, kind = "user", online }: Props) {
+  const { bg, fg } = avatarColor(color);
+  const src = mediaUrl(url);
+  const text = initials(name);
+  return (
+    <span
+      className={s.avatar}
+      style={{ width: size, height: size, background: src ? undefined : bg, color: fg, fontSize: Math.round(size * 0.4) }}
+      aria-hidden="true"
+    >
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img className={s.avatarImg} src={src} alt="" />
+      ) : kind === "group" ? (
+        <Icon name="users" size={Math.round(size * 0.52)} />
+      ) : kind === "note" ? (
+        <Icon name="note" size={Math.round(size * 0.5)} />
+      ) : text ? (
+        text
+      ) : (
+        <Icon name="user" size={Math.round(size * 0.55)} />
+      )}
+      {online && <span className={s.onlineDot} />}
+    </span>
+  );
+}
+
+export function UserAvatar({ user, size, showPresence }: { user: User; size?: number; showPresence?: boolean }) {
+  return (
+    <Avatar
+      name={user.nickname || user.display_name}
+      color={user.avatar_color}
+      url={user.avatar_url}
+      size={size}
+      online={showPresence && user.is_online}
+    />
+  );
+}
+
+export function ConversationAvatar({ conv, size, online }: { conv: Conversation; size?: number; online?: boolean }) {
+  return (
+    <Avatar
+      name={conv.title}
+      color={conv.avatar_color}
+      url={conv.is_note_to_self ? null : conv.avatar_url}
+      size={size}
+      kind={conv.type === "group" ? "group" : conv.is_note_to_self ? "note" : "user"}
+      online={online}
+    />
+  );
+}

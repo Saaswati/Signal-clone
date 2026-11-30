@@ -1,0 +1,185 @@
+/* ==========================================================================
+   Design tokens — light & dark themes, modelled on Signal Desktop.
+   Components only use these variables, so theming is a single attribute
+   (`data-theme` on <html>).
+   ========================================================================== */
+:root {
+  --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  --ultramarine: #2c6bed;
+  --ultramarine-hover: #1d5ad8;
+  --ultramarine-light: #e5edfd;
+
+  --bg-app: #ffffff;
+  --bg-rail: #f6f6f6;
+  --bg-sidebar: #ffffff;
+  --bg-chat: #ffffff;
+  --bg-elevated: #ffffff;
+  --bg-input: #ececec;
+  --bg-hover: #f2f2f2;
+  --bg-selected: #e3e3e3;
+  --bg-chip: #f0f0f0;
+
+  --text-1: #1b1b1b;
+  --text-2: #5e5e5e;
+  --text-3: #848484;
+  --text-on-accent: #ffffff;
+  --text-link: #2c6bed;
+
+  --border: #e9e9e9;
+  --border-strong: #dedede;
+  --danger: #d32f2f;
+  --online: #27ae60;
+
+  --bubble-in: #e9e9e9;
+  --bubble-in-text: #1b1b1b;
+  --bubble-in-meta: #6b6b6b;
+  --bubble-out: #2c6bed;
+  --bubble-out-text: #ffffff;
+  --bubble-out-meta: rgba(255, 255, 255, 0.82);
+  --quote-in: rgba(255, 255, 255, 0.55);
+  --quote-out: rgba(255, 255, 255, 0.22);
+
+  --shadow-pop: 0 4px 16px rgba(0, 0, 0, 0.16), 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+  --overlay: rgba(0, 0, 0, 0.45);
+  --toast-bg: #2e2e2e;
+  --toast-text: #f6f6f6;
+
+  --msg-font: 14px;
+  --msg-line: 20px;
+
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --ultramarine-light: #1d2a47;
+  --bg-app: #121212;
+  --bg-rail: #1b1b1b;
+  --bg-sidebar: #121212;
+  --bg-chat: #121212;
+  --bg-elevated: #2b2b2b;
+  --bg-input: #303030;
+  --bg-hover: #1f1f1f;
+  --bg-selected: #2e2e2e;
+  --bg-chip: #262626;
+
+  --text-1: #e9e9e9;
+  --text-2: #b9b9b9;
+  --text-3: #8b8b8b;
+  --text-link: #6191f3;
+
+  --border: #262626;
+  --border-strong: #3b3b3b;
+  --danger: #f25757;
+
+  --bubble-in: #3b3b3b;
+  --bubble-in-text: #e9e9e9;
+  --bubble-in-meta: #a8a8a8;
+  --quote-in: rgba(0, 0, 0, 0.22);
+
+  --shadow-pop: 0 4px 16px rgba(0, 0, 0, 0.5), 0 0 0 0.5px rgba(255, 255, 255, 0.06);
+  --overlay: rgba(0, 0, 0, 0.6);
+  --toast-bg: #e9e9e9;
+  --toast-text: #1b1b1b;
+
+  color-scheme: dark;
+}
+
+[data-font-size="small"] {
+  --msg-font: 13px;
+  --msg-line: 18px;
+}
+[data-font-size="large"] {
+  --msg-font: 16px;
+  --msg-line: 22px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg-app);
+  color: var(--text-1);
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 20px;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+a {
+  color: var(--text-link);
+}
+
+::selection {
+  background: rgba(44, 107, 237, 0.3);
+}
+
+/* Thin, unobtrusive scrollbars like Signal Desktop */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 8px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ultramarine);
+  outline-offset: 1px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@keyframes slide-up {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

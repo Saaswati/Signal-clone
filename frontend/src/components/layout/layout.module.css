@@ -1,0 +1,191 @@
+.app {
+  display: flex;
+  height: 100dvh;
+  width: 100vw;
+  overflow: hidden;
+  background: var(--bg-app);
+}
+
+/* ---------- Nav rail (Chats / Calls / Stories / Settings) ---------- */
+.rail {
+  width: 64px;
+  flex-shrink: 0;
+  background: var(--bg-rail);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px 0;
+  gap: 4px;
+  border-right: 1px solid var(--border);
+}
+.railSpacer {
+  flex: 1;
+}
+.railBtn {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-2);
+  transition: background 0.12s, color 0.12s;
+}
+.railBtn:hover {
+  background: var(--bg-hover);
+  color: var(--text-1);
+}
+.railBtnActive,
+.railBtnActive:hover {
+  background: var(--bg-selected);
+  color: var(--text-1);
+}
+.railLabel {
+  display: none;
+}
+.railBadge {
+  position: absolute;
+  top: 3px;
+  right: 1px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--ultramarine);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+  border: 2px solid var(--bg-rail);
+  box-sizing: content-box;
+}
+.railAvatar {
+  margin-top: 6px;
+  border-radius: 50%;
+}
+
+/* ---------- Columns ---------- */
+.sidebar {
+  width: 340px;
+  min-width: 300px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border);
+  min-height: 0;
+}
+.main {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-chat);
+  position: relative;
+}
+
+/* ---------- Empty chat pane ---------- */
+.empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: var(--text-2);
+  text-align: center;
+  padding: 24px;
+}
+.emptyLogo {
+  width: 96px;
+  height: 96px;
+  border-radius: 28px;
+  background: var(--ultramarine-light);
+  color: var(--ultramarine);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.empty h2 {
+  margin: 4px 0 0;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text-1);
+}
+.empty p {
+  margin: 0;
+  max-width: 320px;
+}
+.emptyLock {
+  margin-top: 18px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-3);
+}
+
+/* ---------- Responsive: tablet ---------- */
+@media (max-width: 1024px) {
+  .sidebar {
+    width: 300px;
+    min-width: 260px;
+  }
+}
+
+/* ---------- Responsive: phone — one column at a time ---------- */
+@media (max-width: 768px) {
+  .app {
+    flex-direction: column-reverse;
+  }
+  .rail {
+    width: 100%;
+    height: 60px;
+    flex-direction: row;
+    justify-content: space-around;
+    padding: 0 8px env(safe-area-inset-bottom);
+    border-right: 0;
+    border-top: 1px solid var(--border);
+  }
+  .railSpacer,
+  .railAvatar {
+    display: none;
+  }
+  .railBtn {
+    flex-direction: column;
+    width: 64px;
+    height: 52px;
+    gap: 2px;
+  }
+  .railLabel {
+    display: block;
+    font-size: 11px;
+    line-height: 13px;
+    font-weight: 500;
+  }
+  .railBtnActive,
+  .railBtnActive:hover {
+    background: transparent;
+    color: var(--ultramarine);
+  }
+  .railBadge {
+    right: 8px;
+  }
+  .sidebar {
+    width: 100%;
+    min-width: 0;
+    flex: 1;
+    border-right: 0;
+  }
+  .app[data-view="list"] .main {
+    display: none;
+  }
+  .app[data-view="main"] .sidebar,
+  .app[data-view="main"] .rail {
+    display: none;
+  }
+}

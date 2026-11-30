@@ -1,0 +1,214 @@
+.content {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+}
+.header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 56px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--border);
+}
+.mobileBack {
+  display: none;
+  margin-left: -8px;
+}
+.headerTitle {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+.page {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 16px 24px 48px;
+}
+.group {
+  margin-top: 20px;
+}
+.groupTitle {
+  font-size: 14px;
+  font-weight: 600;
+  padding: 0 0 8px;
+  color: var(--text-1);
+}
+.card {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 56px;
+  padding: 10px 16px;
+  width: 100%;
+  text-align: left;
+}
+.row + .row {
+  border-top: 1px solid var(--border);
+}
+button.row:hover {
+  background: var(--bg-hover);
+}
+.rowText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.rowLabel {
+  font-size: 14px;
+  color: var(--text-1);
+}
+.rowDesc {
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--text-2);
+}
+.value {
+  color: var(--text-2);
+  font-size: 13px;
+}
+.select {
+  height: 32px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 0 8px;
+  background: var(--bg-elevated);
+  color: var(--text-1);
+  outline: none;
+}
+.radioRow {
+  cursor: pointer;
+}
+.radio {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid var(--text-3);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.radioOn {
+  border-color: var(--ultramarine);
+}
+.radioOn::after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ultramarine);
+}
+.profileTop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0 4px;
+}
+.avatarBtn {
+  position: relative;
+  border-radius: 50%;
+}
+.avatarEdit {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-pop);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.swatches {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+}
+.swatchOn {
+  outline: 2px solid var(--ultramarine);
+  outline-offset: 2px;
+}
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 16px;
+}
+.actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+/* Sidebar nav */
+.nav {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 8px 12px;
+}
+.navItem {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  text-align: left;
+  font-size: 14px;
+}
+.navItem:hover {
+  background: var(--bg-hover);
+}
+.navItemOn,
+.navItemOn:hover {
+  background: var(--bg-selected);
+}
+.navProfile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  text-align: left;
+  margin-bottom: 8px;
+}
+.navProfile:hover {
+  background: var(--bg-hover);
+}
+.navProfileName {
+  font-weight: 600;
+  font-size: 15px;
+}
+.navProfileSub {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+@media (max-width: 768px) {
+  .mobileBack {
+    display: inline-flex;
+  }
+  .page {
+    padding: 8px 16px 40px;
+  }
+}

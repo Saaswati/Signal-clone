@@ -1,0 +1,16 @@
+# One-click backend deploy on Render (Blueprint). Frontend goes on Vercel.
+services:
+  - type: web
+    name: signal-clone-api
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: CORS_ORIGIN_REGEX
+        value: https://.*\.vercel\.app
+      - key: AUTO_SEED
+        value: "true"
