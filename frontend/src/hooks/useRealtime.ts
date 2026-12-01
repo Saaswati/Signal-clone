@@ -136,6 +136,9 @@ export function useRealtime() {
         if (chat.selectedId) void chat.loadMessages(chat.selectedId, true);
       },
       onStatusChange: (c) => useUI.getState().setConnected(c),
+      // e.g. the server restarted with a fresh database and our token is
+      // gone: /me answers 401, which signs us out and stops the retries.
+      onHandshakeFailed: () => void api.me().catch(() => {}),
     });
     socketRef.set(socket);
     socket.connect();

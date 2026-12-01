@@ -17,6 +17,10 @@ interface Handlers {
   onEvent: (e: ServerEvent) => void;
   onOpen: () => void;
   onStatusChange: (connected: boolean) => void;
+  /** The handshake failed before opening. Browsers hide the reason (a
+   * rejected token looks the same as a network error), so the app checks
+   * its session over HTTP and signs out if the token is no longer valid. */
+  onHandshakeFailed?: () => void;
 }
 
 export class RealtimeSocket {
@@ -33,7 +37,9 @@ export class RealtimeSocket {
     const ws = new WebSocket(`${WS_URL}?token=${encodeURIComponent(this.token)}`);
     this.ws = ws;
 
+    let opened = false;
     ws.onopen = () => {
+      opened = true;
       this.retry = 0;
       this.handlers.onStatusChange(true);
       this.handlers.onOpen();
@@ -49,6 +55,7 @@ export class RealtimeSocket {
     ws.onclose = () => {
       this.cleanup();
       this.handlers.onStatusChange(false);
+      if (!opened && !this.closedByUs) this.handlers.onHandshakeFailed?.();
       if (!this.closedByUs) {
         const delay = Math.min(15_000, 1000 * 2 ** this.retry++);
         this.reconnectTimer = setTimeout(() => this.connect(), delay);
