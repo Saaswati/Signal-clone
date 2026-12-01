@@ -1,5 +1,5 @@
 # Signal Clone — Secure Messaging Platform
-# Signal Clone
+
 
 A full-stack recreation of Signal Desktop: phone-number sign-in, a live conversation list, one-on-one and group chats that update in real time over WebSockets, and the small details that make a messenger feel trustworthy: the sending, sent, delivered and read ticks, typing indicators, presence, reactions, replies, edits and disappearing messages.
 
