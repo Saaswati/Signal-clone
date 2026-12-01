@@ -1,356 +1,231 @@
 # Signal Clone — Secure Messaging Platform
+# Signal Clone
 
-A functional clone of the Signal messenger: phone-number onboarding, a conversation list, one-on-one and group chats with **real-time delivery over WebSockets**, the sent / delivered / read tick experience, typing indicators, presence, reactions, quoted replies, attachments, disappearing messages, dark mode and a responsive layout.
+A full-stack recreation of Signal Desktop: phone-number sign-in, a live conversation list, one-on-one and group chats that update in real time over WebSockets, and the small details that make a messenger feel trustworthy: the sending, sent, delivered and read ticks, typing indicators, presence, reactions, replies, edits and disappearing messages.
 
-| | |
-|---|---|
-| **Live demo** | **https://signal-clone-seven-gilt.vercel.app** |
-| **API** | https://signal-clone-f7mr.onrender.com · interactive docs at [/docs](https://signal-clone-f7mr.onrender.com/docs) |
-| **Note** | The API runs on Render's free plan and sleeps after 15 min idle, so the first request can take ~50 s. Demo data reloads automatically on restart |
-| **Demo login** | any seeded number below, OTP **`123456`** |
+**Live demo:** https://signal-clone-seven-gilt.vercel.app
+**API docs:** https://signal-clone-f7mr.onrender.com/docs
+**Repository:** https://github.com/Saaswati/Signal-clone
 
-| Demo account | Phone | Good for |
-|---|---|---|
-| Aarav Mehta | +91 98000 00001 | Main account: unread chats, groups, Note to Self |
-| Priya Sharma | +91 98000 00002 | Open next to Aarav to see real-time messaging |
+Sign in with any seeded number below and the code **`123456`**. The API runs on Render's free plan and sleeps after 15 minutes without traffic, so the first request after a pause can take up to a minute.
+
+| Account | Phone | Good for |
+| --- | --- | --- |
+| Aarav Mehta | +91 98000 00001 | The main account: unread chats, groups, Note to Self |
+| Priya Sharma | +91 98000 00002 | Open next to Aarav to watch messages arrive live |
 | Rohan Gupta | +91 98000 00003 | Admin of "Weekend Trek 🏔️" |
-| Kabir Singh | +91 98000 00005 | Group member |
-| Dev Patel | +1 555 010 0007 | Chat with disappearing messages on |
+| Dev Patel | +1 555 010 0007 | A chat with disappearing messages switched on |
 
-> **Try real time:** open the app in two browser windows (one normal, one incognito). Log in as Aarav in one and Priya in the other, then open their chat. You'll see typing dots, live delivery, the ticks turning from one circle to two, then filled when read, and reactions syncing instantly.
-
----
-
-## Contents
-1. [Features](#features)
-2. [Tech stack](#tech-stack)
-3. [Running locally](#running-locally)
-4. [Architecture](#architecture)
-5. [Database schema](#database-schema)
-6. [API overview](#api-overview)
-7. [Real-time protocol](#real-time-protocol)
-8. [Key design decisions](#key-design-decisions)
-9. [Assumptions & limitations](#assumptions--limitations)
-10. [Deployment](#deployment)
-11. [Project structure](#project-structure)
+To see the real-time part, open the app in two windows (one incognito), sign in as Aarav in one and Priya in the other, and open their chat. Typing dots, delivery ticks, read ticks and reactions all move between the two windows without a refresh.
 
 ---
 
-## Features
+## What it does
 
-### Core (must have)
-| Requirement | Implementation |
-|---|---|
-| **Register with phone, mocked OTP** | Welcome → phone number (country picker) → 6-digit code (fixed `123456`, auto-submit, paste support) → profile |
-| **Display name & avatar** | First/last name, photo upload or a colour from Signal's avatar palette; editable later in Settings → Profile |
-| **Login / logout / session persistence** | Bearer token in `localStorage`, server-side `auth_sessions` table (only a SHA-256 hash is stored). Refresh keeps you signed in; logout revokes the session on the server |
-| **Conversation list sorted by activity** | Pinned chats first, then `last_activity_at` desc; updates live as messages arrive |
-| **Search chats & contacts** | Debounced server search grouped like Signal: **Chats / Contacts / Messages**, with match highlighting; clicking a message hit scrolls to it and flashes it |
-| **Add a new contact** | New chat → *Find by phone number* / *Find by username* → profile card → *Add to contacts* / *Message*. Also from group member menus and chat settings |
-| **Unread indicators & last-message preview** | Blue count badge, bold timestamp, 2-line preview with sender name (groups) and tick status (own messages); total unread on the nav rail and in the tab title |
-| **Online / last-seen** | Real presence from live socket connections; green dot on avatars, "Online" / "Last seen 5m ago" in the header |
-| **Real-time 1:1 messaging** | REST to send, WebSocket fan-out to receive; optimistic UI |
-| **Timestamps** | Signal-style relative times ("Now", "5m", "10:42 AM", "Mon"), date separators (Today / Yesterday / weekday) |
-| **Receipts & status: sending → sent → delivered → read** | Dashed circle → one check-circle → two outlined → two filled. *Delivered* is acknowledged by the recipient's client over the socket; *read* comes from opening the chat |
-| **Typing indicators** | Animated three-dot bubble in the chat, "typing…" in the list preview; throttled and auto-expiring |
-| **Persistence** | Everything (users, sessions, contacts, conversations, members, messages, receipts, reactions, attachments) is stored in SQLite |
-| **Groups: create, send, view members** | Two-step creation (pick members → name, colour, timer); sender names coloured per person, avatars beside clusters |
-| **Add / remove members (admin controls)** | Admin-only add/remove/promote/demote, enforced server-side. Members can leave; the group always keeps an admin. Each change posts a system message ("Priya added Rohan.") |
+**Messaging.** One-on-one and group chats with live delivery, timestamps and Signal's four message states (sending → sent → delivered → read). Reply to a message, react with an emoji, edit your own message for 24 hours, forward it to other chats, or delete it for yourself or for everyone. Photos and files can be attached by picker, paste or drag and drop.
 
-### Signal experience
-- Three-column desktop layout: **nav rail** (Chats / Calls / Stories, Settings at the bottom) → **list** → **chat pane**.
-- Message **bubble clustering** with tight inner corners, metadata collapsed onto the last bubble of a cluster, **jumbo emoji** for emoji-only messages, linkified URLs.
-- **"N Unread messages"** divider; the chat opens there. **Conversation hero** at the top of every chat.
-- **Chat settings panel** (click the header): disappearing timer, mute, pin, safety number (mocked), contacts, members, leave group.
-- **Message actions exactly like Signal Desktop.** Hovering a message shows `⋯`, reply and heart-with-plus. The heart opens the reaction bar (❤️ 👍 👎 😂 😮 😢 plus `⋯` for the full emoji panel). The `⋯` menu holds **Forward** (pick one or more chats; attachments are copied), **Edit** (your own messages, within 24 h; everyone sees the new text live, marked *Edited*; `↑` in an empty composer edits your last message), Select *(coming soon)*, **Copy text**, Pin *(coming soon)*, **Info** and **Delete** (*Delete for me* or *Delete for everyone*). The same menu opens on right-click, or on **long-press** on touch screens.
-- **Reply bar** above the composer, like Signal's: full-width, tinted with your chat colour, with a round ✕. **Drafts** show in the chat list as *Draft: …*, or *Draft: (quote)* when only a reply is pending.
-- **Calls tab:** *New Call* contact picker with voice/video buttons, working search, *Filter by missed* (empty state + *Clear filter*), *Clear call history*. Calling itself is a placeholder.
-- **Stories tab:** *My Story* row, the + menu (*Photo or video* / *Text story*), working search, and the **Story privacy** dialog (viewer count from your real contacts, View receipts toggle, a working *Turn off stories*). Posting stories is a placeholder.
-- **New chat** panel and chat-list `⋯` menu match Signal: *View Archive*, *Add chat folder*, and a *Notification profile* submenu that links to Settings.
-- **Signal-style tooltips** on every icon button (mouse only; never shown on touch screens).
-- **Toasts** for confirmations and incoming messages (click to open); optional desktop notifications and sound.
-- **Settings, matched to Signal Desktop screenshots** (colours sampled pixel-for-pixel, spacing measured from 2× captures): Account, Donate, General, Appearance, Chats, Calls, Notifications, Privacy, Data usage, Backups. These work: theme, **chat (bubble) colour**, **zoom level**, spell check, **keep muted chats archived** (stored on the server), **convert typed emoticons** (`:-)` → 🙂), **emoji skin tone** (applies to the reaction bar and emoji panel), **export chat history** (a JSON download from the server), import contacts (re-sync), a **QR code** of your username (scanning it opens your profile), notification on/off and content, reaction notifications, push and in-chat sounds, badge count rules, **read receipts and typing indicators (server-enforced)**, default disappearing timer for new groups, turning Stories off (hides the tab), mic/camera permission prompts and *Delete data*.
+**Conversations.** The list is sorted by activity, with pinned chats first, unread badges, a last-message preview, drafts ("Draft: …") and an unread-only filter. Search covers chats, contacts and message text. New contacts are found by exact phone number or username, never by browsing a directory.
 
-### Placeholders ("Coming soon")
-Voice/video calls, Stories, Linked devices, group links, blocking. End-to-end encryption is **simulated**: the UI shows the lock notices and a mock safety number, but messages are stored in plain text.
+**Groups.** Create a group, add or remove people, promote or demote admins. Admin rules are enforced by the server, and every change posts a system message ("Priya added Rohan.").
 
-### Bonus features (all implemented)
-| Bonus | Notes |
-|---|---|
-| Attachments | Images (inline preview + lightbox) and files (download card). Attach with the paperclip, paste, or drag & drop. 10 MB limit |
-| Reactions | Signal's 6 default emoji plus a full categorised emoji panel; one reaction per user per message (DB-enforced), live sync |
-| Edit, forward, delete for me | Edit within 24 h (live to everyone, "Edited" label); forward to several chats at once; "Delete for me" hides a message only for you (`hidden_messages` table) |
-| Reply / quote | Quote block in the bubble; clicking it scrolls to the original |
-| Disappearing messages (functional) | Per-chat timer (30s to 4 weeks). A background worker purges expired rows every 5s and notifies clients, which also hide expired messages locally |
-| Dark mode | System / Light / Dark, no flash on load (theme applied before paint) |
-| Responsive | Phones (tested at 360–430 px), tablets and desktop. One column at a time with a bottom tab bar; long-press for message actions; menus and dialogs become bottom sheets; 40 px+ tap targets; the composer stays above the on-screen keyboard; safe-area insets for notches |
-| Keyboard shortcuts | See Help → Keyboard shortcuts (`Ctrl/⌘ + /`) |
+**Presence and privacy.** Online status and last-seen come from live socket connections. Turning off read receipts or typing indicators in Settings is enforced on the server, exactly as Signal does it.
 
-**Keyboard shortcuts:** `Ctrl/⌘+Alt+N` new chat · `Ctrl/⌘+Alt+G` new group · `Ctrl/⌘+F` search in the current tab (Chats, Calls or Stories) · `↑` edit your last message · `Alt+↑/↓` previous/next chat · `Ctrl/⌘+Alt+D` chat details · `Ctrl/⌘+Alt+M` mute · `Ctrl/⌘+U` attach · `Ctrl/⌘+,` settings · `Esc` cancel reply or edit / close panel. (Signal Desktop uses `Ctrl+N`, but browsers reserve it, so creation shortcuts add `Alt`.)
+**Disappearing messages.** A per-chat timer from 30 seconds to 4 weeks. Expired messages are deleted from the database, not just hidden.
+
+**The rest of Signal Desktop.** Calls and Stories tabs, Settings (theme, chat colour, zoom, notifications, privacy, emoji skin tone, chat-history export, a QR code for your username), dark mode, keyboard shortcuts and a phone layout with a bottom tab bar and long-press menus.
 
 ---
 
 ## Tech stack
 
 | Layer | Choice | Why |
-|---|---|---|
-| Frontend | **Next.js 16 (App Router) + TypeScript**, React 19 | Required stack; the app is a client-side SPA served statically |
-| State | **Zustand** | Small stores (`auth`, `chat`, `ui`, `prefs`) that WebSocket handlers can update outside React without prop drilling or context re-render storms |
-| Styling | **CSS Modules** + CSS custom properties | Scoped styles per feature area; one design-token file drives light/dark themes |
-| Backend | **FastAPI** + **SQLAlchemy 2.0** + Pydantic v2 | Typed request/response models, automatic OpenAPI docs at `/docs`, native WebSockets |
-| Database | **SQLite** (WAL mode, foreign keys on) | Required; schema is designed to port to Postgres unchanged |
-| Real-time | **WebSockets** (one socket per tab) | Bidirectional: the server pushes events, the client sends typing and delivery acks |
-| Tests | **pytest** + FastAPI `TestClient` | Includes a two-user WebSocket receipt flow |
+| --- | --- | --- |
+| Frontend | Next.js 16 (App Router) + TypeScript, React 19 | Required by the brief; the app runs as a client-side single-page app |
+| State | Zustand | WebSocket handlers live outside React and need to update state directly; components subscribe to small slices so one typing event doesn't re-render the whole list |
+| Styling | CSS Modules + CSS variables | Styles stay scoped per feature, and one token file drives both light and dark themes |
+| Backend | FastAPI (Python 3.12) | Required by the brief; typed models, native WebSockets, and the generated `/docs` double as the API reference |
+| ORM | SQLAlchemy 2.0 | Typed models and a swappable connection string |
+| Database | SQLite (WAL mode, foreign keys on) | Required by the brief; the schema would move to Postgres unchanged |
+| Real-time | WebSockets, one per browser tab | The server pushes events; the client sends typing and delivery acknowledgements back |
+| Tests | pytest + FastAPI `TestClient` | Including a two-user WebSocket flow for receipts |
 
 ---
 
-## Running locally
+## Running it locally
 
-**Prerequisites:** Python 3.11+ and Node 20+.
+You need Python 3.11+ and Node 20+.
+
+### Backend
 
 ```bash
-# 1) Backend  →  http://localhost:8000  (API docs at /docs)
 cd backend
-python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-python -m app.seed --reset        # optional: the server auto-seeds an empty DB on startup
-uvicorn app.main:app --reload --port 8000
-
-# 2) Frontend  →  http://localhost:3000
-cd frontend
-cp .env.example .env.local        # NEXT_PUBLIC_API_URL=http://localhost:8000
-npm install
-npm run dev
+uvicorn app.main:app --reload      # http://localhost:8000
 ```
 
-Run the backend tests with `cd backend && pytest -q`.
+An empty database is filled with demo data on first start. To reset it, run `python -m app.seed --reset`.
 
-### Environment variables
-| Variable | Where | Default | Purpose |
-|---|---|---|---|
-| `NEXT_PUBLIC_API_URL` | frontend | `http://localhost:8000` | Backend base URL (the WebSocket URL is derived from it) |
-| `DATABASE_URL` | backend | `sqlite:///backend/signal.db` | SQLAlchemy URL |
-| `CORS_ORIGINS` | backend | `http://localhost:3000,...` | Comma-separated allowed origins |
-| `CORS_ORIGIN_REGEX` | backend | — | e.g. `https://.*\.vercel\.app` for preview deploys |
-| `FIXED_OTP` | backend | `123456` | Mocked verification code |
-| `AUTO_SEED` | backend | `true` | Seed demo data when the DB is empty |
-| `UPLOAD_DIR` | backend | `backend/uploads` | Attachment storage |
+### Frontend
+
+In a second terminal:
+
+```bash
+cd frontend
+npm install
+cp .env.example .env.local         # points at http://localhost:8000
+npm run dev                        # http://localhost:3000
+```
+
+### Tests
+
+```bash
+cd backend && pytest
+```
 
 ---
 
 ## Architecture
 
 ```
-┌──────────────────────── Browser (Next.js SPA) ────────────────────────┐
-│  components/  (layout · sidebar · chat · details · settings · modals) │
-│        │ read state / call actions                                    │
-│  store/ (Zustand): auth · chat · ui · prefs                           │
-│        ▲                        ▲                                     │
-│        │ REST (lib/api.ts)      │ events (hooks/useRealtime.ts)       │
-└────────┼────────────────────────┼─────────────────────────────────────┘
-         │ HTTPS  JSON            │ WSS  /ws?token=…
-┌────────▼────────────────────────┴───────── FastAPI ───────────────────┐
-│ routers/   auth · users · contacts · conversations · messages ·       │
-│            search · ws                (HTTP + WebSocket endpoints)    │
-│ services/  messages · conversations   (business rules, return events) │
-│            realtime (ConnectionManager: user_id → set[WebSocket])     │
-│            serializers · security · storage                           │
-│ models.py  SQLAlchemy ORM  ──────────────►  SQLite (WAL)              │
-│ background: disappearing-message sweeper (every 5s)                   │
-└───────────────────────────────────────────────────────────────────────┘
+┌──────────────────────────────┐          ┌──────────────────────────────────┐
+│  Next.js (browser)           │          │  FastAPI                         │
+│                              │  HTTPS   │                                  │
+│  components/   screens       │ ───────▶ │  routers/    HTTP + WebSocket    │
+│  store/        state         │   JSON   │  services/   the rules           │
+│  lib/api.ts    sends         │          │  models.py   the schema          │
+│  lib/socket.ts listens  ◀────┼───────── │  realtime    who is connected    │
+│                              │   WSS    │                                  │
+└──────────────────────────────┘          └────────────────┬─────────────────┘
+                                                           │
+                                                 SQLite (signal.db)
 ```
 
-**Request flow when sending a message**
+Three rules shape the whole codebase.
 
-1. The composer calls `chat.sendMessage()`, which inserts an **optimistic** bubble (temporary negative id, random `client_id`, status `sending`).
-2. `POST /api/conversations/{id}/messages` stores the message and creates one `message_receipts` row per recipient, all in **one transaction**. A retry with the same `client_id` returns the same row, so the send is **idempotent**.
-3. The service returns the events to emit. The router schedules them as a `BackgroundTask`, so they go out **after the commit and after the HTTP response**. Clients never hear about data that was rolled back.
-4. The sender's bubble is reconciled by `client_id`, whichever arrives first: the HTTP response or the socket echo. It never duplicates.
-5. The recipient's client gets `message.new` and immediately sends `{"type":"delivered"}`. The server stamps `delivered_at`, recomputes the status and pushes `message.status: delivered` to the sender.
-6. When the recipient has the chat open and visible, the client calls `POST /read`. The server advances the member's read pointer, stamps `read_at` and pushes `message.status: read`.
+**The server decides everything that counts.** Whether a message shows two ticks or two filled ticks, whether you're allowed to remove someone from a group, whether anyone sees that you read their message: all of it is worked out on the server from what's in the database. The browser only displays it.
 
-**Layering rules:** routers handle HTTP concerns (auth dependency, status codes, scheduling events). Services hold the domain logic and never touch sockets directly; they *return* events. Serializers are the single place where ORM objects become API shapes, so REST responses and WebSocket payloads are always identical.
+**Services change data; routers announce it, after the commit.** A service such as `services/messages.py` saves the message and returns a list of events ("tell these users this happened") instead of sending them itself. The router sends those events only after the database commit succeeds, so no one is ever told about a message that was rolled back. It also means the services can be tested without any sockets.
+
+**One place per concern on the frontend.** `lib/api.ts` is the only file that calls the REST API. `lib/socket.ts` is the only file that holds the WebSocket. The stores in `store/` are the only holders of state, and both the API responses and the socket events flow into them through the same functions, so a message looks the same whichever way it arrived.
 
 ---
 
 ## Database schema
 
-```mermaid
-erDiagram
-    users ||--o{ auth_sessions : "logs in on"
-    users ||--o{ contacts : "owns"
-    users ||--o{ contacts : "is saved as"
-    users ||--o{ conversation_members : "belongs to"
-    conversations ||--o{ conversation_members : "has"
-    conversations ||--o{ messages : "contains"
-    users ||--o{ messages : "sends"
-    messages ||--o{ message_receipts : "per recipient"
-    users ||--o{ message_receipts : "receives"
-    messages ||--o{ reactions : "has"
-    messages ||--o{ attachments : "carries"
-    messages ||--o{ hidden_messages : "deleted for me"
-    users ||--o{ hidden_messages : "hides"
-    messages |o--o{ messages : "reply_to"
+```
+users ──1:N── auth_sessions                   (only a hash of each token is stored)
+  ├──1:N── contacts                           (your personal address book)
+  ├──1:N── conversation_members ──N:1── conversations
+  │                                             └──1:N── messages ──1:N── message_receipts
+  │                                                         ├──1:N── reactions
+  │                                                         ├──1:N── attachments
+  │                                                         └──1:N── hidden_messages
+  └──── sends messages, receives receipts, hides messages
 ```
 
-| Table | Key columns | Constraints & notes |
-|---|---|---|
-| **users** | `phone` (unique, E.164), `username` (unique, nullable), `display_name`, `about`, `avatar_color`, `avatar_url`, `read_receipts_enabled`, `typing_indicators_enabled`, `keep_muted_archived`, `last_seen_at` | Settings the server must act on live here; purely cosmetic preferences stay on the device |
-| **auth_sessions** | `user_id` → users, `token_hash` (unique), `expires_at` | One row per device login; the raw token is never stored |
-| **contacts** | `owner_id` → users, `contact_id` → users, `nickname` | `UNIQUE(owner_id, contact_id)`, `CHECK(owner_id <> contact_id)`. Directed edge, like a personal address book |
-| **conversations** | `type` (`direct`/`group`), `title`, `description`, `avatar_color`, `direct_key` (unique), `disappearing_seconds`, `last_activity_at` (indexed) | `direct_key = "<lo_id>:<hi_id>"` guarantees **one** 1:1 chat per pair. Note to Self is `"<id>:<id>"` with one member |
-| **conversation_members** | `conversation_id`, `user_id`, `role` (`admin`/`member`), `last_read_message_id`, `is_muted`, `is_pinned`, `is_archived` | `UNIQUE(conversation_id, user_id)`, `CHECK(role IN …)`. Per-user chat state lives here, not on the conversation |
-| **messages** | `conversation_id`, `sender_id` (null for system), `client_id`, `kind` (`text`/`system`), `body`, `meta` (JSON), `reply_to_id` (self-FK), `expires_at` (indexed), `deleted_at`, `edited_at`, `is_forwarded` | `UNIQUE(sender_id, client_id)` for idempotent sends; composite index `(conversation_id, id)` serves pagination |
-| **message_receipts** | PK(`message_id`, `user_id`), `delivered_at`, `read_at` | One row per recipient; sender status is **derived** from these |
-| **hidden_messages** | PK(`user_id`, `message_id`), `hidden_at` | "Delete for me". Excluded from that user's history, previews, unread counts, search and export |
-| **reactions** | `message_id`, `user_id`, `emoji` | `UNIQUE(message_id, user_id)`: one reaction per person, as in Signal |
-| **attachments** | `uploader_id`, `message_id` (nullable until sent), `file_name`, `mime_type`, `size_bytes`, `storage_name` (unique random) | Upload-then-attach, so a large upload never blocks the send |
+Ten tables. Each person's view of a chat (muted, pinned, archived, how far they've read) lives on `conversation_members`, not on the chat itself, because those are personal.
 
-All foreign keys declare `ON DELETE` behaviour: CASCADE for owned rows, SET NULL for authorship.
+### Decisions worth defending
 
-**Why these choices**
-- **One table for direct and group chats.** Members, messages, unread counts and list ordering work the same for both, so there's no duplicated logic. `type` and the nullable `direct_key` capture the difference.
-- **Read pointer plus receipts.** `last_read_message_id` makes unread counts a single grouped query (`id > pointer AND sender ≠ me`). Receipt rows give per-recipient delivery state for the ticks, which matters in groups: *read* means read by **everyone**.
-- **Status is derived, never stored.** Storing "status" on the message would go stale as members change. `compute_statuses()` aggregates receipts with one `GROUP BY`.
-- **System messages are structured** (`meta = {"event": "member_added", "actor_id": 1, "target_ids": [4]}`), so each viewer can render "**You** added Meera" or "Priya added **you**".
-- **Soft delete for "delete for everyone"** (`deleted_at`) keeps the "This message was deleted" tombstone, while disappearing messages are **hard-deleted**, which is the point of the feature.
-- **No N+1 queries:** the conversation list is built with a fixed number of queries (members, unread counts, last messages, statuses) regardless of how many chats a user has.
+**Direct chats and groups are one table.** Messages, members, unread counts and ordering work the same for both, so there is one code path instead of two. A `direct_key` column (`"lowerId:higherId"`, unique) guarantees there is only ever one chat between two people, and Note to Self falls out of the same rule as `"myId:myId"` with a single member.
+
+**Receipts are stored per recipient, and the tick is calculated.** Each recipient gets a `message_receipts` row with `delivered_at` and `read_at`. The status the sender sees is computed from those rows: "read" in a group means read by everyone. Storing a single status column on the message would go stale the moment someone joins or leaves.
+
+**Sending is safe to retry.** The browser gives every message a random `client_id`, and the database enforces `UNIQUE(sender_id, client_id)`. If the network drops and the send is retried, the server returns the original message instead of creating a duplicate.
+
+**Two kinds of delete, two mechanisms.** "Delete for everyone" sets `deleted_at` and keeps the row, so the chat shows "This message was deleted." "Delete for me" adds a row to `hidden_messages`, which hides it from that one person's history, previews, unread counts, search and export, while everyone else still sees it.
+
+**Disappearing messages are really deleted.** Each message gets an `expires_at` when it's sent, a small background task removes expired rows every five seconds, and clients are told to drop them. Hiding them in the UI alone would defeat the purpose.
+
+**System messages are data, not sentences.** "Priya added Rohan" is stored as `{"event": "member_added", "actor_id": 2, "target_ids": [3]}`, so each person sees it in their own words ("You added Rohan", "Priya added you").
 
 ---
 
 ## API overview
 
-Interactive docs: **`/docs`** (Swagger) and **`/redoc`**. Every endpoint except `request-otp`, `verify-otp` and `health` requires `Authorization: Bearer <token>`.
+The full interactive reference is at `/docs`. Every endpoint except sign-in and `/api/health` needs an `Authorization: Bearer <token>` header.
 
-| Method | Path | Description |
-|---|---|---|
-| POST | `/api/auth/request-otp` | `{phone}` → pretend to send an SMS; returns `dev_code` |
-| POST | `/api/auth/verify-otp` | `{phone, code}` → `{token, user, is_new_user}` (creates the account on first login) |
-| POST | `/api/auth/logout` | Revoke the current session |
-| GET / PATCH | `/api/users/me` | Profile & privacy settings (`display_name`, `about`, `username`, `avatar_color`, `read_receipts_enabled`, …) |
-| POST | `/api/users/me/avatar` | Upload a profile photo (multipart) |
-| GET | `/api/users/lookup?phone=` / `?username=` | Exact-match discovery (no fuzzy directory search, to avoid enumeration) |
-| GET / POST | `/api/contacts` | List / add a contact by phone or username |
-| DELETE | `/api/contacts/{user_id}` | Remove a contact |
-| GET | `/api/conversations` | Conversation list with unread counts, last message and members |
-| POST | `/api/conversations/direct` | `{user_id}` → get-or-create a 1:1 chat (yourself = Note to Self) |
-| POST | `/api/conversations/group` | `{title, member_ids, description?, avatar_color?}` |
-| GET / PATCH | `/api/conversations/{id}` | Details / update title, description, colour (admins) and disappearing timer (any member) |
-| PATCH | `/api/conversations/{id}/me` | My chat settings: `is_muted`, `is_pinned`, `is_archived` |
-| POST | `/api/conversations/{id}/members` | Add members (admin) |
-| DELETE | `/api/conversations/{id}/members/{user_id}` | Remove a member (admin) or leave (self) |
-| PATCH | `/api/conversations/{id}/members/{user_id}` | `{role}`: promote/demote (admin) |
-| GET | `/api/conversations/{id}/messages?before=&limit=` | Keyset pagination, newest page first |
-| POST | `/api/conversations/{id}/messages` | `{body, client_id, reply_to_id?, attachment_ids?}` |
-| POST | `/api/conversations/{id}/read` | `{message_id}`: advance the read pointer, emit read receipts |
-| PUT / DELETE | `/api/messages/{id}/reaction` | Set (`{emoji}`) / remove my reaction |
-| PATCH | `/api/messages/{id}` | `{body}`: edit your own message (within 24 h) |
-| POST | `/api/messages/{id}/forward` | `{conversation_ids}`: send a copy to each chat (attachments are copied) |
-| DELETE | `/api/messages/{id}?scope=everyone\|me` | `everyone` (default, sender only) tombstones it; `me` hides it just for you |
-| GET | `/api/users/me/export` | Settings → Chats → Export: JSON of all your chats (no disappearing messages) |
-| POST | `/api/attachments` | Upload a file → `{id, url, …}` to reference when sending |
-| GET | `/api/search?q=` | `{conversations, contacts, messages}` |
-| WS | `/ws?token=` | Real-time channel (below) |
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `POST` | `/api/auth/request-otp`, `/api/auth/verify-otp` | Mocked sign-in; creates the account on first verification |
+| `POST` | `/api/auth/logout` | Revokes the session on the server |
+| `GET` `PATCH` | `/api/users/me` | Profile and privacy settings |
+| `GET` | `/api/users/lookup?phone=` or `?username=` | Exact-match discovery only, to prevent account enumeration |
+| `GET` `POST` `DELETE` | `/api/contacts` | Your contacts |
+| `GET` | `/api/conversations` | The chat list with unread counts and last messages, built in a fixed number of queries |
+| `POST` | `/api/conversations/direct`, `/api/conversations/group` | Start a chat or create a group |
+| `PATCH` | `/api/conversations/{id}`, `/api/conversations/{id}/me` | Group details and timer; your own mute, pin and archive |
+| `POST` `PATCH` `DELETE` | `/api/conversations/{id}/members` | Add, promote, demote, remove or leave (admin rules enforced) |
+| `GET` `POST` | `/api/conversations/{id}/messages` | Page through history, send a message |
+| `POST` | `/api/conversations/{id}/read` | Marks messages read and sends read receipts |
+| `PATCH` `DELETE` | `/api/messages/{id}` | Edit (24 hours), delete for everyone or for me |
+| `POST` | `/api/messages/{id}/forward` | Copy a message into other chats |
+| `PUT` `DELETE` | `/api/messages/{id}/reaction` | React or remove a reaction |
+| `POST` | `/api/attachments` | Upload a file before sending it |
+| `GET` | `/api/search?q=` | Chats, contacts and messages |
+| `GET` | `/api/users/me/export` | Your chat history as JSON |
+| `WS` | `/ws?token=` | The real-time channel |
 
-Errors use standard status codes with `{"detail": "..."}`. Non-members get **404** rather than 403, so the API doesn't reveal that a conversation exists.
+Someone who isn't in a conversation gets **404**, not 403, so the API never confirms that a private chat exists.
 
----
+### A message, end to end
 
-## Real-time protocol
+1. The composer shows the bubble immediately with a dashed "sending" circle and calls `POST /messages` with a fresh `client_id`.
+2. The server saves the message and one receipt row per recipient in a single transaction, then replies. The bubble turns into one tick: **sent**.
+3. After the commit, the server pushes `message.new` to everyone in the chat.
+4. Each recipient's browser answers over its socket with `delivered`. The server stamps `delivered_at` and pushes the new status to the sender: two ticks, **delivered**.
+5. When a recipient actually has the chat open, their browser calls `POST /read`. The server stamps `read_at` and the sender's ticks fill in: **read**. If that recipient has read receipts turned off, this last step never reaches the sender.
 
-**Server → client**
-
-| Event | Payload | Sent to |
-|---|---|---|
-| `message.new` | `{message}` | All members (sender's copy carries `status` and `client_id`) |
-| `message.status` | `{conversation_id, updates:[{id,status}]}` | The sender only |
-| `message.reactions` | `{conversation_id, message_id, reactions}` | All members |
-| `message.deleted` / `message.expired` | ids | All members |
-| `message.edited` | `{conversation_id, message_id, body, edited_at}` | All members |
-| `message.hidden` | `{conversation_id, message_ids}` | Only you (your other tabs/devices) |
-| `conversation.changed` / `conversation.removed` | `{conversation_id}` | Affected members (the client re-fetches the conversation) |
-| `conversation.read` | `{conversation_id, message_id}` | The reader's other tabs/devices (keeps badges in sync) |
-| `typing` | `{conversation_id, user_id, is_typing}` | Other members |
-| `presence` | `{user_id, is_online, last_seen_at}` | Users sharing a chat, or who saved you as a contact |
-| `user.updated` | `{user}` | Same audience as presence |
-
-**Client → server:** `typing` (throttled to one event every 3s, auto-stops after 3.5s idle), `delivered` (acks for received messages) and `ping` (heartbeat every 25s).
-
-The client reconnects with exponential backoff (1s up to 15s). On every reconnect it **re-fetches the conversation list and the open chat**, and the server marks everything that arrived while it was offline as delivered. Missed events are therefore never lost: the database is the source of truth, and the socket is only a notification channel.
+If a browser is offline when this happens, it reloads the chat list and the open chat when it reconnects. The database is the source of truth; the socket only says "something changed".
 
 ---
 
-## Key design decisions
+## Real-time events
 
-- **Send over REST, receive over WebSocket.** Sending is a write that needs a status code, validation errors and safe retries; HTTP gives all three. The socket stays a pure notification channel, which keeps the protocol small and makes reconnects trivial.
-- **Optimistic UI with idempotency.** The bubble appears instantly. `client_id` plus a unique constraint makes retries safe ("Not sent. Click to retry" on failure).
-- **Events after commit.** Services return `(user_ids, event)` tuples instead of broadcasting, so routers emit only after a successful commit. This also makes the services easy to test.
-- **Privacy is enforced server-side, as in Signal.** With read receipts off, your read pointer still advances (so your badges clear), but senders never get `read`, and you stop seeing others' read receipts. With typing indicators off, the server drops your typing events.
-- **Zustand over Context.** WebSocket handlers run outside React and need to mutate state directly (`useChat.getState().ingestMessage(...)`). Components subscribe to narrow slices, so a typing event in one chat doesn't re-render the whole list.
-- **Statuses only move forward** (`sending < sent < delivered < read`), so a late "delivered" event can't overwrite "read".
-- **Timestamps** are stored as naive UTC and serialized with a trailing `Z`; the browser formats them in local time.
+| Event | When |
+| --- | --- |
+| `message.new` | A message was sent to a chat you're in |
+| `message.status` | One of your messages was delivered or read |
+| `message.edited`, `message.deleted`, `message.expired`, `message.hidden` | A message changed or disappeared |
+| `message.reactions` | Someone reacted |
+| `typing` | Someone started or stopped typing |
+| `presence` | Someone came online or went offline |
+| `conversation.changed`, `conversation.removed` | Group details, members or timer changed |
+
+The browser sends `typing`, `delivered` and a heartbeat `ping`. It reconnects on its own if the connection drops.
 
 ---
 
-## Assumptions & limitations
+## Seeded data
 
-- **Encryption is simulated.** There is no Signal Protocol or key exchange. Messages are stored in plain text, and the safety number is deterministic mock data. The UI says so wherever it shows a lock.
-- **OTP is fixed** (`123456`); no SMS is sent. Any new number creates an account on first verification and goes through profile setup.
-- **Single server process.** Live connections are kept in memory (`ConnectionManager`). Horizontal scaling would need a shared pub/sub (e.g. Redis) behind the same `send_to_users` interface. Run uvicorn with one worker.
-- **"Delivered"** means the recipient's client acknowledged the message over its socket (the web equivalent of "reached a device").
-- **Group "read"** status is shown when *all* current recipients have read the message, like Signal.
-- **Disappearing timers start when a message is sent** (Signal starts the recipient's timer when they read it). Changing the timer applies to new messages only.
-- **Removed members lose access** to the group and its history in this clone.
-- **User discovery is exact-match only.** You find people by their full phone number or username, not by browsing a directory, to prevent account enumeration (Signal works the same way). Search covers your chats and contacts.
-- **Uploads go to local disk.** On hosts with ephemeral storage (Render free tier) they are wiped on redeploy, along with the SQLite file. `AUTO_SEED` restores the demo data automatically. Attach a persistent disk (or use S3) for durability.
-- Calls, stories, linked devices, group links and blocking are "Coming soon" placeholders, as the brief allows. The Calls and Stories tabs are built out (pickers, search, filters, privacy dialog) so only the actual call or story is missing. *Select* and *Pin* in the message menu, chat folders and notification profiles are placeholders too.
-- **Schema upgrades:** on startup the backend adds new columns to an existing SQLite file (a small forward-only migration), so an older local database keeps working.
-- The welcome-screen logo is an image file supplied for this demo (`frontend/public/signal-logo.png`). All UI icons are hand-drawn SVG paths that match the shape, size and stroke of Signal Desktop's. Inter is self-hosted via `@fontsource-variable/inter` (no Google Fonts dependency).
+Nine people, nine one-on-one chats (including Note to Self) and three groups ("Weekend Trek 🏔️", "Project Phoenix" and "Book Club 📚"), with timestamps spread over the past week, some unread messages, replies, reactions and a chat with disappearing messages switched on. The app opens to a lived-in state instead of an empty screen. The database fills itself on first start; `python -m app.seed --reset` rebuilds it.
+
+---
+
+## What's mocked
+
+**Sign-in.** No SMS is sent; the code is always `123456`. A new number creates an account on first sign-in and goes through profile setup.
+
+**Encryption.** There is no Signal Protocol here. Messages are stored in plain text, and the safety number is generated mock data. Recreating the cryptography wasn't the point of the exercise; recreating the experience was.
+
+**Features outside the brief.** Voice and video calls, posting stories, voice messages, linked devices, group links, blocking, chat folders, and Select and Pin in the message menu are visible, as they are in Signal, but show a "not allowed" cursor instead of doing anything. The screens around them (the Calls tab, the New Call picker, the Stories tab and its privacy settings) do work.
+
+**One server process.** Live connections are kept in memory, which is right for a single server. Running several would need a shared message bus such as Redis behind the same interface.
+
+**Some smaller differences from Signal.** "Delivered" means the recipient's browser acknowledged the message over its socket, the web equivalent of reaching a device. Disappearing timers start when a message is sent rather than when it's read. Removed group members lose access to the group's history.
 
 ---
 
 ## Deployment
 
-**Backend → Render** (or Railway / Fly; a `Dockerfile` is included)
-1. New → Blueprint → point at this repo (`render.yaml` is preconfigured), or create a Python web service with root `backend/`, build `pip install -r requirements.txt` and start `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
-2. Set `CORS_ORIGINS=https://<your-app>.vercel.app` (or keep the `CORS_ORIGIN_REGEX` from the blueprint).
-3. Optionally add a persistent disk and set `DATABASE_URL=sqlite:////var/data/signal.db` and `UPLOAD_DIR=/var/data/uploads`.
+**Backend → Render** (Docker). Create a web service from this repo with root directory `backend`; Render builds the included `Dockerfile`. Set `AUTO_SEED=true` and `CORS_ORIGIN_REGEX=https://.*\.vercel\.app`. Free instances have no permanent disk, so the database and uploads reset whenever the service restarts, and the demo data is reseeded automatically. Attaching a disk and pointing `DATABASE_URL` and `UPLOAD_DIR` at it makes data permanent with no code changes.
 
-**Frontend → Vercel**
-1. Import the repo and set **Root Directory = `frontend`**.
-2. Add the env var `NEXT_PUBLIC_API_URL=https://<your-api>.onrender.com`, then deploy.
-
-WebSockets work on Render out of the box (`wss://` is derived from the `https://` API URL).
+**Frontend → Vercel.** Import the repo, set the root directory to `frontend`, and set `NEXT_PUBLIC_API_URL` to the backend's URL. The WebSocket address is derived from it (`https://` becomes `wss://`).
 
 ---
 
-## Project structure
+## Keyboard shortcuts
 
-```
-backend/
-  app/
-    main.py              FastAPI app, CORS, routers, static uploads, expiry worker
-    config.py            env-driven settings
-    database.py          engine (SQLite pragmas), session dependency
-    models.py            ORM schema (9 tables)
-    schemas.py           Pydantic request/response contract
-    seed.py              demo users, chats, groups, receipts, reactions
-    routers/             auth · users · contacts · conversations · messages · search · ws
-    services/            messages · conversations · realtime · serializers · security · storage
-  tests/test_api.py      end-to-end tests incl. a two-user WebSocket flow
-frontend/
-  src/
-    app/                 layout (theme bootstrap) + page (auth gate)
-    store/               auth · chat · ui · prefs  (Zustand)
-    hooks/               useRealtime · useKeyboardShortcuts · useNow · useMediaQuery
-    lib/                 api client · socket · types · formatting · message text · notify
-    components/
-      layout/            AppShell, NavRail, ThemeController, Splash
-      sidebar/           ChatList, ConversationRow, SearchResults, NewChatPanel, NewGroupPanel
-      chat/              ChatPane, ChatHeader, MessageList, MessageBubble, Composer, ReactionPicker, MessageStatus
-      details/           ConversationDetails (members & admin controls)
-      settings/          Settings nav + sections
-      modals/            ModalHost (find user, add members, safety number, info, shortcuts, lightbox…)
-      common/            Avatar, Icon, Modal, Toaster, controls
-    styles/globals.css   design tokens (light/dark), base styles
-```
+`Ctrl/⌘+Alt+N` new chat · `Ctrl/⌘+Alt+G` new group · `Ctrl/⌘+F` search · `↑` edit your last message · `Alt+↑/↓` previous or next chat · `Ctrl/⌘+U` attach a file · `Ctrl/⌘+,` settings · `Esc` cancel a reply or edit. The full list is under `Ctrl/⌘+/`.  Signal uses `Ctrl+N`, but browsers keep that for a new window, so this clone adds `Alt`.
