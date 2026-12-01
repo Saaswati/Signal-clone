@@ -15,22 +15,26 @@ import { Sidebar } from "@/components/sidebar/Sidebar";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { useRealtime } from "@/hooks/useRealtime";
 import { useChat } from "@/store/chat";
+import { usePrefs } from "@/store/prefs";
 import { useUI } from "@/store/ui";
 import s from "./layout.module.css";
 import { NavRail } from "./NavRail";
 
+/** Right pane when no chat is open — Signal's "Welcome" screen. */
 function EmptyChat() {
+  const openModal = useUI((st) => st.openModal);
   return (
     <div className={s.empty}>
-      <div className={s.emptyLogo}>
-        <Icon name="chat" size={52} strokeWidth={1.5} />
-      </div>
+      <Icon name="chat" size={96} strokeWidth={1.4} className={s.emptyLogo} />
       <h2>Welcome to Signal</h2>
-      <p>Select a chat from the list, or start a new one with the compose button.</p>
-      <div className={s.emptyLock}>
-        <Icon name="lock" size={14} />
-        Your messages are end-to-end encrypted (simulated)
-      </div>
+      <p>
+        See{" "}
+        <button className={s.linkBtn} onClick={() => openModal({ kind: "whatsNew" })}>
+          what&apos;s new
+        </button>{" "}
+        in this update
+      </p>
+      <div className={s.emptyFooter}>Signal clone · end-to-end encryption is simulated</div>
     </div>
   );
 }
@@ -49,8 +53,17 @@ export function AppShell() {
     void loadConversations();
   }, [loadConversations]);
 
-  // Unread count in the tab title, like the desktop app's dock badge.
-  const totalUnread = Object.values(conversations).reduce((n, c) => n + (c.is_muted ? 0 : c.unread_count), 0);
+  // Badge = dock badge equivalent; Settings → Notifications → Unread badges.
+  const badgeCount = usePrefs((st) => st.badgeCount);
+  const includeMuted = usePrefs((st) => st.includeMutedInBadge);
+  const storiesEnabled = usePrefs((st) => st.storiesEnabled);
+  const totalUnread = Object.values(conversations).reduce(
+    (n, c) => (c.is_muted && !includeMuted ? n : n + (badgeCount === "chats" ? (c.unread_count > 0 ? 1 : 0) : c.unread_count)),
+    0,
+  );
+  useEffect(() => {
+    if (!storiesEnabled && nav === "stories") useUI.getState().setNav("chats");
+  }, [storiesEnabled, nav]);
   useEffect(() => {
     document.title = totalUnread ? `(${totalUnread}) Signal` : "Signal";
   }, [totalUnread]);
@@ -59,7 +72,7 @@ export function AppShell() {
     (nav === "chats" && selectedId) || (nav === "settings" && settingsDetailOpen) ? "main" : "list";
 
   return (
-    <div className={s.app} data-view={mobileView}>
+    <div className={s.app} data-view={mobileView} data-nav={nav}>
       <NavRail unread={totalUnread} />
       <aside className={s.sidebar}>
         {nav === "chats" && <Sidebar />}

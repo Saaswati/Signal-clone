@@ -6,14 +6,16 @@ export type NavTab = "chats" | "calls" | "stories" | "settings";
 export type SidebarView = "list" | "newChat" | "newGroup" | "archived";
 export type SettingsSection =
   | "profile"
+  | "account"
+  | "donate"
   | "general"
   | "appearance"
   | "chats"
   | "calls"
   | "notifications"
   | "privacy"
-  | "devices"
-  | "help";
+  | "data"
+  | "backups";
 
 export type Modal =
   | { kind: "findUser"; by: "phone" | "username" }
@@ -25,6 +27,8 @@ export type Modal =
   | { kind: "comingSoon"; title: string; description?: string }
   | { kind: "confirm"; title: string; body: string; confirmLabel: string; danger?: boolean; onConfirm: () => void }
   | { kind: "shortcuts" }
+  | { kind: "whatsNew" }
+  | { kind: "chatColor" }
   | { kind: "lightbox"; url: string; name: string };
 
 export interface Toast {
@@ -68,7 +72,7 @@ let toastSeq = 0;
 export const useUI = create<UIState>((set, get) => ({
   nav: "chats",
   sidebar: "list",
-  settingsSection: "profile",
+  settingsSection: "general",
   settingsDetailOpen: false,
   detailsOpen: false,
   searchQuery: "",

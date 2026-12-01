@@ -13,6 +13,7 @@ import { prettyPhone } from "@/lib/format";
 import type { Message, User } from "@/lib/types";
 import { useAuth } from "@/store/auth";
 import { useChat } from "@/store/chat";
+import { CHAT_COLORS, usePrefs } from "@/store/prefs";
 import { useUI, type Modal as ModalState } from "@/store/ui";
 import s from "./modals.module.css";
 
@@ -39,6 +40,19 @@ export function ModalHost() {
       return <Lightbox url={modal.url} name={modal.name} onClose={close} />;
     case "confirm":
       return <Confirm modal={modal} onClose={close} />;
+    case "whatsNew":
+      return (
+        <Modal title="What's new" onClose={close} footer={<Button onClick={close} data-autofocus>OK</Button>}>
+          <ul style={{ margin: 0, paddingLeft: 18, display: "grid", gap: 6, color: "var(--text-1)" }}>
+            <li>Settings redesigned to match Signal Desktop, with working theme, chat colour and zoom.</li>
+            <li>Notification controls: content shown, reaction alerts, sounds and badge count.</li>
+            <li>Privacy: read receipts and typing indicators are enforced by the server.</li>
+            <li>Disappearing messages, reactions, replies and attachments.</li>
+          </ul>
+        </Modal>
+      );
+    case "chatColor":
+      return <ChatColor onClose={close} />;
     case "comingSoon":
       return (
         <Modal title={modal.title} onClose={close} footer={<Button onClick={close} data-autofocus>OK</Button>}>
@@ -409,5 +423,33 @@ function Lightbox({ url, name, onClose }: { url: string; name: string; onClose: 
         <img src={url} alt={name} />
       </div>
     </div>
+  );
+}
+
+function ChatColor({ onClose }: { onClose: () => void }) {
+  const current = usePrefs((st) => st.chatColor);
+  const set = usePrefs((st) => st.set);
+  return (
+    <Modal title="Chat color" onClose={onClose} footer={<Button onClick={onClose}>Done</Button>}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 14, justifyItems: "center", padding: "8px 0" }}>
+        {CHAT_COLORS.map((c) => (
+          <button
+            key={c.id}
+            onClick={() => set({ chatColor: c.id })}
+            aria-label={c.name}
+            title={c.name}
+            aria-pressed={c.id === current}
+            style={{
+              width: 44,
+              height: 44,
+              borderRadius: "50%",
+              background: c.value,
+              outline: c.id === current ? "2px solid var(--text-1)" : "none",
+              outlineOffset: 3,
+            }}
+          />
+        ))}
+      </div>
+    </Modal>
   );
 }

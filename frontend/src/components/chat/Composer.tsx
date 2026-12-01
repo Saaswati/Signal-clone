@@ -7,6 +7,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { Icon } from "@/components/common/Icon";
 import { api, ApiError } from "@/lib/api";
 import { nameOf } from "@/lib/messageText";
+import { inChatSound } from "@/lib/notify";
 import { socketRef } from "@/lib/socket";
 import type { Attachment, Conversation } from "@/lib/types";
 import { useAuth } from "@/store/auth";
@@ -44,6 +45,7 @@ export function Composer({ conv }: { conv: Conversation }) {
   const setReplyTo = useChat((st) => st.setReplyTo);
   const sendMessage = useChat((st) => st.sendMessage);
   const enterToSend = usePrefs((st) => st.enterToSend);
+  const spellCheck = usePrefs((st) => st.spellCheck);
   const toast = useUI((st) => st.toast);
 
   const [staged, setStaged] = useState<Staged[]>([]);
@@ -165,6 +167,7 @@ export function Composer({ conv }: { conv: Conversation }) {
     if (!canSend) return;
     const attachments = staged.map((x) => x.attachment!).filter(Boolean);
     void sendMessage(conv.id, draft.trim(), attachments);
+    inChatSound();
     setDraft(conv.id, "");
     staged.forEach((x) => x.preview && URL.revokeObjectURL(x.preview));
     setStaged([]);
@@ -245,6 +248,7 @@ export function Composer({ conv }: { conv: Conversation }) {
                 ref={textRef}
                 className={s.textarea}
                 rows={1}
+                spellCheck={spellCheck}
                 placeholder={conv.is_note_to_self ? "Note to self" : "Message"}
                 value={draft}
                 maxLength={4000}

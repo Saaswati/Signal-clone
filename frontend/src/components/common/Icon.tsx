@@ -1,43 +1,103 @@
 /** Line icon set (24×24, stroke = currentColor). Hand-drawn for this project. */
 import type { CSSProperties, ReactNode } from "react";
 
-/** Gear outline generated from trig so we don't ship an icon font. */
-function gearPath(): string {
-  const teeth = 8;
-  const rOut = 9.2;
-  const rIn = 7.1;
+/** Closed outline from a polar function r(θ), sampled finely so it renders
+ * as a smooth curve. Used for the cog and the "appearance" badge. */
+function polarPath(r: (t: number) => number, steps = 144): string {
   const pts: string[] = [];
-  for (let i = 0; i < teeth * 2; i++) {
-    const r = i % 2 === 0 ? rOut : rIn;
-    const spread = (Math.PI / teeth) * 0.38;
-    const a = (i * Math.PI) / teeth;
-    for (const da of [-spread, spread]) {
-      pts.push(`${(12 + r * Math.cos(a + da)).toFixed(2)} ${(12 + r * Math.sin(a + da)).toFixed(2)}`);
-    }
+  for (let i = 0; i < steps; i++) {
+    const t = (i / steps) * Math.PI * 2 - Math.PI / 2;
+    const rr = r(t);
+    pts.push(`${(12 + rr * Math.cos(t)).toFixed(2)} ${(12 + rr * Math.sin(t)).toFixed(2)}`);
   }
   return `M${pts.join(" L")} Z`;
 }
-const GEAR = gearPath();
+/** Six rounded teeth: a squashed cosine gives flat-topped lobes. */
+const GEAR = polarPath((t) => 7.2 + 1.8 * Math.max(0, Math.min(1, (Math.cos(6 * t) + 0.15) * 2.4)), 288);
+/** Eight soft points, like a sun badge. */
+const BADGE = polarPath((t) => 8.1 + 1.1 * Math.cos(8 * t));
 
 const P = (d: string) => <path d={d} />;
 
 const ICONS: Record<string, ReactNode> = {
-  chat: P("M12 4a8 8 0 1 1-3.6 15.1L4 20l.9-4.2A8 8 0 0 1 12 4Z"),
-  phone: P("M6.6 3.5h2.2l1.4 4-2 1.3a11 11 0 0 0 7 7l1.3-2 4 1.4v2.2a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2Z"),
-  video: P("M3.5 7.5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-9Z M15.5 10.2l5-3v9.6l-5-3"),
+  menu: P("M4.5 6.5h15 M4.5 12h15 M4.5 17.5h15"),
+  chat: P("M12 3.8a8.2 8.2 0 1 1-3.9 15.4l-3.3 1a.6.6 0 0 1-.75-.75l1-3.3A8.2 8.2 0 0 1 12 3.8Z"),
+  chatFill: <path d="M12 3.8a8.2 8.2 0 1 1-3.9 15.4l-3.3 1a.6.6 0 0 1-.75-.75l1-3.3A8.2 8.2 0 0 1 12 3.8Z" fill="currentColor" />,
+  phone: P("M7.4 3.9 9.6 3.6l1.6 3.9-1.8 1.4a10.5 10.5 0 0 0 5.7 5.7l1.4-1.8 3.9 1.6-.3 2.2a2.2 2.2 0 0 1-2.4 1.9A15.8 15.8 0 0 1 5.5 6.3a2.2 2.2 0 0 1 1.9-2.4Z"),
   stories: (
     <>
-      <circle cx="12" cy="12" r="9" strokeDasharray="3.2 2.2" />
-      <circle cx="12" cy="12" r="5.2" />
+      <rect x="9" y="3.6" width="10" height="16.8" rx="2.6" />
+      {P("M6.3 5.6 4.6 6.4a1 1 0 0 0-.5 1.2l3.1 11.3")}
+    </>
+  ),
+  storiesFill: (
+    <>
+      <rect x="9" y="3.6" width="10" height="16.8" rx="2.6" fill="currentColor" />
+      {P("M6.3 5.6 4.6 6.4a1 1 0 0 0-.5 1.2l3.1 11.3")}
     </>
   ),
   settings: (
     <>
       <path d={GEAR} strokeLinejoin="round" />
-      <circle cx="12" cy="12" r="3" />
+      <circle cx="12" cy="12" r="2.8" />
     </>
   ),
-  compose: P("M11 4.5H6.5a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V13 M17.5 3.5l3 3L12 15l-3.8.8L9 12l8.5-8.5Z"),
+  settingsFill: (
+    <>
+      <path d={GEAR} fill="currentColor" strokeLinejoin="round" />
+      <circle cx="12" cy="12" r="2.9" fill="var(--icon-hole, #313131)" stroke="none" />
+    </>
+  ),
+  account: (
+    <>
+      <circle cx="12" cy="12" r="8.6" />
+      <circle cx="12" cy="10" r="3" />
+      {P("M6.4 18.4c1.2-2.1 3.3-3.3 5.6-3.3s4.4 1.2 5.6 3.3")}
+    </>
+  ),
+  heart: P("M12 19.6s-7.8-4.6-7.8-10a4.4 4.4 0 0 1 7.8-2.8 4.4 4.4 0 0 1 7.8 2.8c0 5.4-7.8 10-7.8 10Z"),
+  appearance: (
+    <>
+      <path d={BADGE} strokeLinejoin="round" />
+      {P("M12 8.4a3.6 3.6 0 0 1 0 7.2Z")}
+      <path d="M12 8.4a3.6 3.6 0 0 1 0 7.2Z" fill="currentColor" />
+      {P("M12 8.4a3.6 3.6 0 0 0 0 7.2")}
+    </>
+  ),
+  dataUsage: (
+    <>
+      <circle cx="12" cy="12" r="8.4" />
+      {P("M12 3.6V12l6.2-5.6")}
+    </>
+  ),
+  backup: (
+    <>
+      {P("M4.2 10.6A8 8 0 1 1 5 15.4 M3.9 6.8l.3 3.8 3.7-.6")}
+      {P("M12 8v4.2l2.6 1.6")}
+    </>
+  ),
+  globe: (
+    <>
+      <circle cx="12" cy="12" r="8.4" />
+      {P("M3.6 12h16.8 M12 3.6c2.3 2.4 3.4 5.2 3.4 8.4s-1.1 6-3.4 8.4c-2.3-2.4-3.4-5.2-3.4-8.4s1.1-6 3.4-8.4Z")}
+    </>
+  ),
+  theme: (
+    <>
+      <circle cx="12" cy="12" r="8.4" />
+      <path d="M12 3.6a8.4 8.4 0 0 1 0 16.8Z" fill="currentColor" />
+    </>
+  ),
+  zoomIn: (
+    <>
+      <circle cx="10.6" cy="10.6" r="6.4" />
+      {P("M15.3 15.3 19.8 19.8 M10.6 7.8v5.6 M7.8 10.6h5.6")}
+    </>
+  ),
+  laptop: P("M5.5 6.5a1.5 1.5 0 0 1 1.5-1.5h10a1.5 1.5 0 0 1 1.5 1.5V15h-13Z M3.5 15h17v1.5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5Z M10.5 7.5h3"),
+  external: P("M13.5 4.5h6v6 M19.5 4.5l-8 8 M10 5.5H6.5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V14"),
+  video: P("M3.5 7.5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-9Z M15.5 10.2l5-3v9.6l-5-3"),
+  compose: P("M11.2 4.6H7.4a2.8 2.8 0 0 0-2.8 2.8v9.2a2.8 2.8 0 0 0 2.8 2.8h9.2a2.8 2.8 0 0 0 2.8-2.8v-3.8 M17.3 4.3a1.6 1.6 0 0 1 2.4 2.4l-7 7-3.2.8.8-3.2Z"),
   more: (
     <>
       <circle cx="5.5" cy="12" r="1.4" fill="currentColor" stroke="none" />
@@ -51,7 +111,7 @@ const ICONS: Record<string, ReactNode> = {
       {P("M15.5 15.5 20 20")}
     </>
   ),
-  filter: P("M4 7h16 M7 12h10 M10 17h4"),
+  filter: P("M4.5 7.5h15 M7.5 12h9 M10.2 16.5h3.6"),
   close: P("M6 6l12 12M18 6 6 18"),
   back: P("M15 5l-7 7 7 7"),
   plus: P("M12 5v14M5 12h14"),
@@ -69,8 +129,10 @@ const ICONS: Record<string, ReactNode> = {
   reply: P("M9.5 6 4 11.5 9.5 17 M4.5 11.5H14a6 6 0 0 1 6 6v1"),
   lock: (
     <>
-      <rect x="5" y="10.5" width="14" height="10" rx="2" />
-      {P("M8 10.5V8a4 4 0 0 1 8 0v2.5")}
+      <rect x="5.2" y="10.2" width="13.6" height="10.2" rx="2.4" />
+      {P("M8.3 10.2V7.6a3.7 3.7 0 0 1 7.4 0v2.6")}
+      <circle cx="12" cy="14.4" r="1.25" fill="currentColor" stroke="none" />
+      {P("M12 15.2v1.8")}
     </>
   ),
   timer: (
@@ -79,7 +141,7 @@ const ICONS: Record<string, ReactNode> = {
       {P("M12 9.5V13l2.3 1.6 M10 3h4")}
     </>
   ),
-  bell: P("M6 16.5h12l-1.5-2V10a4.5 4.5 0 0 0-9 0v4.5L6 16.5Z M10 19.5a2 2 0 0 0 4 0"),
+  bell: P("M5.2 16.8h13.6c-1.3-1.3-1.9-2.6-1.9-4.4v-2.2a4.9 4.9 0 0 0-9.8 0v2.2c0 1.8-.6 3.1-1.9 4.4Z M10 19.6a2.2 2.2 0 0 0 4 0"),
   bellOff: P("M6 16.5h10.5 M17.5 13.6V10a5.5 5.5 0 0 0-8.4-4.6 M7.5 10v4.5L6 16.5 M10 19.5a2 2 0 0 0 4 0 M4 4l16 16"),
   pin: P("M14.5 3.8 20.2 9.5l-2.6.6-3.4 3.4-.4 3.9-2.6-2.6L5.6 20.4l-.8-.8 5.6-5.6-2.6-2.6 3.9-.4 3.4-3.4.6-2.6Z"),
   archive: P("M3.5 5h17v4.5h-17z M5 9.5V19h14V9.5 M10 13h4"),

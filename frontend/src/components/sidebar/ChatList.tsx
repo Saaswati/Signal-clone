@@ -5,6 +5,7 @@ import { Icon } from "@/components/common/Icon";
 import { openConversation } from "@/lib/actions";
 import { api } from "@/lib/api";
 import { sortConversations, useChat } from "@/store/chat";
+import { usePrefs } from "@/store/prefs";
 import { useUI } from "@/store/ui";
 import { ConversationRow } from "./ConversationRow";
 import { SearchResults } from "./SearchResults";
@@ -22,6 +23,8 @@ export function ChatList({ archived }: { archived: boolean }) {
   const connected = useUI((st) => st.connected);
   const toast = useUI((st) => st.toast);
   const searchRef = useRef<HTMLInputElement>(null);
+  const promoDismissed = usePrefs((st) => st.promoDismissed);
+  const setPrefs = usePrefs((st) => st.set);
   const menu = useMenu();
 
   useEffect(() => {
@@ -59,8 +62,12 @@ export function ChatList({ archived }: { archived: boolean }) {
               Chats
               {!connected && <span className={s.headerSub}>Connecting…</span>}
             </h1>
-            <IconButton icon="compose" label="New chat" onClick={() => setSidebar("newChat")} />
-            <IconButton icon="more" label="More options" onClick={menu.open} />
+            <button className={s.headerBtn} onClick={() => setSidebar("newChat")} aria-label="New chat" title="New chat">
+              <Icon name="compose" size={24} strokeWidth={1.6} />
+            </button>
+            <button className={s.headerBtn} onClick={menu.open} aria-label="More options" title="More options">
+              <Icon name="more" size={20} />
+            </button>
           </>
         )}
       </header>
@@ -68,7 +75,7 @@ export function ChatList({ archived }: { archived: boolean }) {
       {!archived && (
         <div className={s.searchWrap}>
           <label className={s.search}>
-            <Icon name="search" size={16} />
+            <Icon name="search" size={18} strokeWidth={1.7} />
             <input
               ref={searchRef}
               placeholder="Search"
@@ -89,7 +96,7 @@ export function ChatList({ archived }: { archived: boolean }) {
             aria-label="Filter by unread"
             title="Filter by unread"
           >
-            <Icon name="filter" size={18} />
+            <Icon name="filter" size={24} strokeWidth={1.7} />
           </button>
         </div>
       )}
@@ -105,6 +112,11 @@ export function ChatList({ archived }: { archived: boolean }) {
 
       {query.trim() && !archived ? (
         <SearchResults query={query.trim()} />
+      ) : loaded && all.length === 0 && !archived ? (
+        <div className={s.noChats}>
+          <strong>No chats</strong>
+          <span>Recent chats will appear here.</span>
+        </div>
       ) : (
         <div className={s.list} role="list">
           {!loaded && (
@@ -112,10 +124,8 @@ export function ChatList({ archived }: { archived: boolean }) {
               <Spinner />
             </div>
           )}
-          {loaded && visible.length === 0 && (
-            <div className={s.emptyList}>
-              {unreadOnly ? "No unread chats" : archived ? "No archived chats" : "No chats yet. Start one with the compose button."}
-            </div>
+          {loaded && visible.length === 0 && (unreadOnly || archived) && (
+            <div className={s.emptyList}>{unreadOnly ? "No unread chats" : "No archived chats"}</div>
           )}
           {visible.map((c) => (
             <ConversationRow key={c.id} conv={c} selected={c.id === selectedId} onSelect={onSelect} />
@@ -128,6 +138,29 @@ export function ChatList({ archived }: { archived: boolean }) {
         </div>
       )}
 
+      {!archived && !promoDismissed && (
+        <div className={`${s.promo} ${loaded && all.length === 0 ? s.promoFloating : ""}`} role="note">
+          <span className={s.promoIcon}>
+            <Icon name="at" size={22} strokeWidth={1.8} />
+          </span>
+          <div>
+            <div className={s.promoTitle}>New ways to connect</div>
+            <div className={s.promoText}>Introducing phone number privacy, optional usernames and links.</div>
+          </div>
+          <div className={s.promoActions}>
+            <button onClick={() => setPrefs({ promoDismissed: true })}>Dismiss</button>
+            <button
+              onClick={() => {
+                setPrefs({ promoDismissed: true });
+                useUI.getState().openModal({ kind: "findUser", by: "username" });
+              }}
+            >
+              Learn more
+            </button>
+          </div>
+        </div>
+      )}
+
       {menu.anchor && (
         <Menu
           anchor={menu.anchor}
@@ -136,6 +169,7 @@ export function ChatList({ archived }: { archived: boolean }) {
             { label: "New group", icon: "users", onSelect: () => setSidebar("newGroup") },
             { label: "Mark all as read", icon: "check", onSelect: () => void markAllRead() },
             { label: "Archived chats", icon: "archive", onSelect: () => setSidebar("archived") },
+            { label: "Keyboard shortcuts", icon: "keyboard", onSelect: () => useUI.getState().openModal({ kind: "shortcuts" }) },
           ]}
         />
       )}

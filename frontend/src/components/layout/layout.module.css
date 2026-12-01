@@ -6,70 +6,83 @@
   background: var(--bg-app);
 }
 
-/* ---------- Nav rail (Chats / Calls / Stories / Settings) ---------- */
+/* ---------- Nav rail (80px; measured from Signal Desktop) ---------- */
 .rail {
-  width: 64px;
+  width: 80px;
   flex-shrink: 0;
   background: var(--bg-rail);
   display: flex;
   flex-direction: column;
-  align-items: center;
-  padding: 12px 0;
+  padding: 2px 10px 10px;
   gap: 4px;
   border-right: 1px solid var(--border);
+  transition: width 0.15s ease;
+}
+.railExpanded {
+  width: 200px;
 }
 .railSpacer {
   flex: 1;
 }
 .railBtn {
   position: relative;
-  width: 44px;
-  height: 44px;
-  border-radius: 10px;
+  height: 40px;
+  border-radius: 12px;
   display: flex;
   align-items: center;
-  justify-content: center;
-  color: var(--text-2);
-  transition: background 0.12s, color 0.12s;
+  color: var(--text-1);
+  flex-shrink: 0;
+  transition: background 0.12s;
 }
 .railBtn:hover {
   background: var(--bg-hover);
-  color: var(--text-1);
 }
 .railBtnActive,
 .railBtnActive:hover {
   background: var(--bg-selected);
-  color: var(--text-1);
+  --icon-hole: var(--bg-selected);
+}
+.railMenu:hover {
+  background: transparent;
+}
+.railIcon {
+  position: relative;
+  width: 59px;
+  display: flex;
+  justify-content: center;
+  flex-shrink: 0;
 }
 .railLabel {
   display: none;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.railExpanded .railLabel {
+  display: block;
+}
+.railExpanded .railIcon {
+  width: 44px;
 }
 .railBadge {
   position: absolute;
-  top: 3px;
-  right: 1px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 9px;
+  top: -7px;
+  left: calc(50% + 4px);
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
   background: var(--ultramarine);
   color: #fff;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 600;
-  line-height: 18px;
+  line-height: 16px;
   text-align: center;
-  border: 2px solid var(--bg-rail);
-  box-sizing: content-box;
-}
-.railAvatar {
-  margin-top: 6px;
-  border-radius: 50%;
 }
 
 /* ---------- Columns ---------- */
 .sidebar {
-  width: 340px;
-  min-width: 300px;
+  width: 320px;
+  min-width: 280px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -88,50 +101,60 @@
   position: relative;
 }
 
-/* ---------- Empty chat pane ---------- */
+.app[data-nav="settings"] .sidebar {
+  width: 379px;
+}
+
+/* ---------- Empty chat pane ("Welcome to Signal") ---------- */
 .empty {
   flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  color: var(--text-2);
   text-align: center;
-  padding: 24px;
+  padding: 24px 24px 52px;
+  position: relative;
+  color: var(--text-1);
 }
 .emptyLogo {
   width: 96px;
   height: 96px;
-  border-radius: 28px;
-  background: var(--ultramarine-light);
-  color: var(--ultramarine);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.empty h2 {
-  margin: 4px 0 0;
-  font-size: 20px;
-  font-weight: 600;
   color: var(--text-1);
 }
-.empty p {
-  margin: 0;
-  max-width: 320px;
+.empty h2 {
+  margin: 22px 0 0;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 700;
 }
-.emptyLock {
-  margin-top: 18px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--text-3);
+.empty p {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+.empty a,
+.linkBtn {
+  color: var(--link);
+  text-decoration: none;
+}
+.linkBtn:hover {
+  text-decoration: underline;
+}
+.emptyFooter {
+  position: absolute;
+  bottom: 19px;
+  left: 0;
+  right: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-2);
 }
 
 /* ---------- Responsive: tablet ---------- */
 @media (max-width: 1024px) {
-  .sidebar {
+  .sidebar,
+  .app[data-nav="settings"] .sidebar {
     width: 300px;
     min-width: 260px;
   }
@@ -142,7 +165,8 @@
   .app {
     flex-direction: column-reverse;
   }
-  .rail {
+  .rail,
+  .railExpanded {
     width: 100%;
     height: 60px;
     flex-direction: row;
@@ -152,30 +176,35 @@
     border-top: 1px solid var(--border);
   }
   .railSpacer,
-  .railAvatar {
+  .railMenu {
     display: none;
   }
   .railBtn {
     flex-direction: column;
-    width: 64px;
-    height: 52px;
+    justify-content: center;
+    width: 72px;
+    height: 54px;
     gap: 2px;
+    margin-top: 3px;
   }
-  .railLabel {
+  .railLabel,
+  .railExpanded .railLabel {
     display: block;
     font-size: 11px;
     line-height: 13px;
     font-weight: 500;
   }
+  .railIcon,
+  .railExpanded .railIcon {
+    width: auto;
+  }
   .railBtnActive,
   .railBtnActive:hover {
     background: transparent;
-    color: var(--ultramarine);
+    --icon-hole: var(--bg-rail);
   }
-  .railBadge {
-    right: 8px;
-  }
-  .sidebar {
+  .sidebar,
+  .app[data-nav="settings"] .sidebar {
     width: 100%;
     min-width: 0;
     flex: 1;

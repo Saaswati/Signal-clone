@@ -2,7 +2,8 @@
 import { useEffect } from "react";
 import { api } from "@/lib/api";
 import { describeMessage } from "@/lib/messageText";
-import { notifyIncoming } from "@/lib/notify";
+import { inChatSound, notifyIncoming } from "@/lib/notify";
+import { usePrefs } from "@/store/prefs";
 import { RealtimeSocket, socketRef } from "@/lib/socket";
 import type { Message, ServerEvent } from "@/lib/types";
 import { useAuth } from "@/store/auth";
@@ -38,6 +39,7 @@ async function onIncoming(m: Message, meId: number) {
 
   if (isViewing(m.conversation_id)) {
     markConversationRead(m.conversation_id, m.id);
+    inChatSound();
     return;
   }
   const conv = useChat.getState().conversations[m.conversation_id];
@@ -45,6 +47,7 @@ async function onIncoming(m: Message, meId: number) {
   const sender = useChat.getState().users[m.sender_id ?? 0];
   const senderName = sender?.nickname || sender?.display_name || "Someone";
   notifyIncoming({
+    sender: senderName,
     title: conv.type === "group" ? `${senderName} @ ${conv.title}` : conv.title,
     body: describeMessage(m, meId, useChat.getState().users),
     onOpen: () => {
@@ -63,9 +66,26 @@ function handle(e: ServerEvent, meId: number) {
     case "message.status":
       chat.applyStatus(e.conversation_id, e.updates);
       break;
-    case "message.reactions":
+    case "message.reactions": {
+      // "Reaction notifications": someone reacted to one of my messages.
+      const msg = chat.messages[e.conversation_id]?.items.find((x) => x.id === e.message_id);
+      const before = new Set(msg?.reactions.map((r) => `${r.user_id}${r.emoji}`));
       chat.applyReactions(e.conversation_id, e.message_id, e.reactions);
+      const added = e.reactions.find((r) => r.user_id !== meId && !before.has(`${r.user_id}${r.emoji}`));
+      if (msg && msg.sender_id === meId && added && usePrefs.getState().reactionNotifications) {
+        const u = chat.users[added.user_id];
+        notifyIncoming({
+          sender: u?.display_name ?? "Someone",
+          title: u?.nickname || u?.display_name || "Someone",
+          body: `Reacted ${added.emoji} to your message`,
+          onOpen: () => {
+            useUI.getState().setNav("chats");
+            useChat.getState().select(e.conversation_id);
+          },
+        });
+      }
       break;
+    }
     case "message.deleted":
       chat.applyDeleted(e.conversation_id, e.message_id);
       break;

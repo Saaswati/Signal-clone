@@ -1,117 +1,366 @@
+/* All measurements taken from Signal Desktop screenshots (2× retina ÷ 2). */
+
+/* ---------- Sidebar ---------- */
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.sideHeader {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  flex-shrink: 0;
+}
+.sideTitle {
+  margin: 0;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 700;
+  letter-spacing: -0.2px;
+}
+.nav {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 12px;
+  text-align: left;
+  margin-bottom: 7px;
+}
+.profile:hover {
+  background: var(--bg-hover);
+}
+.profileName {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 700;
+}
+.profileSub {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-1);
+}
+.item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  height: 40px;
+  padding: 0 15px;
+  border-radius: 12px;
+  text-align: left;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-1);
+  flex-shrink: 0;
+}
+.item:hover {
+  background: var(--bg-hover);
+}
+.itemOn,
+.itemOn:hover {
+  background: var(--bg-selected);
+}
+.navDivider {
+  height: 1px;
+  background: var(--border);
+  margin: 6px 14px;
+  flex-shrink: 0;
+}
+
+/* ---------- Content pane ---------- */
 .content {
   flex: 1;
   overflow-y: auto;
   min-height: 0;
-}
-.header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 56px;
-  padding: 0 16px;
-  border-bottom: 1px solid var(--border);
+  position: relative;
 }
 .mobileBack {
   display: none;
-  margin-left: -8px;
+  position: absolute;
+  top: 10px;
+  left: 8px;
 }
-.headerTitle {
+.title {
   margin: 0;
-  font-size: 16px;
+  padding: 44px 0 24px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 20px;
   font-weight: 600;
+}
+.titleCompact {
+  padding-top: 16px;
 }
 .page {
-  max-width: 640px;
+  max-width: 765px;
   margin: 0 auto;
-  padding: 16px 24px 48px;
+  padding: 0 24px 48px;
 }
-.group {
-  margin-top: 20px;
+.pageWide {
+  max-width: 797px;
 }
-.groupTitle {
-  font-size: 14px;
-  font-weight: 600;
-  padding: 0 0 8px;
-  color: var(--text-1);
-}
+
 .card {
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  overflow: hidden;
+  background: var(--bg-card);
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  padding: 3px 0;
 }
+.card + .card {
+  margin-top: 16px;
+}
+.sectionTitle {
+  margin: 24px 0 8px;
+  padding: 0 16px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+.sectionTitle:first-child {
+  margin-top: 0;
+}
+.note + .sectionTitle {
+  margin-top: 32px;
+}
+.note {
+  margin: 8px 0 0;
+  padding: 0 16px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-2);
+}
+
 .row {
   display: flex;
   align-items: center;
   gap: 16px;
-  min-height: 56px;
-  padding: 10px 16px;
   width: 100%;
+  min-height: 34px;
+  padding: 8px 16px;
   text-align: left;
-}
-.row + .row {
-  border-top: 1px solid var(--border);
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-1);
 }
 button.row:hover {
   background: var(--bg-hover);
+}
+.card button.row:first-child {
+  border-radius: 12px 12px 0 0;
+}
+.card button.row:last-child {
+  border-radius: 0 0 12px 12px;
+}
+.card button.row:only-child {
+  border-radius: 12px;
+}
+.rowIcon {
+  gap: 9px;
+  padding-left: 13px;
+  min-height: 36px;
+}
+.rowControl {
+  min-height: 44px;
+}
+.rowControlLg {
+  min-height: 46px;
+}
+.rowTall {
+  min-height: 52px;
 }
 .rowText {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-}
-.rowLabel {
-  font-size: 14px;
-  color: var(--text-1);
 }
 .rowDesc {
+  margin-top: 2px;
   font-size: 12px;
-  line-height: 17px;
+  line-height: 16px;
   color: var(--text-2);
+}
+.rowDesc a {
+  color: var(--text-1);
+  text-decoration: underline;
 }
 .value {
   color: var(--text-2);
   font-size: 13px;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
-.select {
-  height: 32px;
-  border: 1px solid var(--border-strong);
-  border-radius: 8px;
-  padding: 0 8px;
-  background: var(--bg-elevated);
+.chev {
+  color: var(--text-2);
+  flex-shrink: 0;
+}
+
+/* Pill-shaped native select (Theme / Zoom level / Show …) */
+.pillWrap {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+.pillFace {
+  height: 28px;
+  border-radius: 14px;
+  background: var(--bg-pill);
   color: var(--text-1);
-  outline: none;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 0 11px 0 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  max-width: 320px;
 }
-.radioRow {
+.pillSelect {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
   cursor: pointer;
+  font-size: 14px;
 }
-.radio {
+.pillWrap:hover .pillFace {
+  filter: brightness(1.12);
+}
+.pillSelect:focus-visible + .pillFace,
+.pillWrap:focus-within .pillFace {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.pillBtn {
+  height: 28px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: var(--bg-pill);
+  color: var(--text-1);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.pillBtn:hover {
+  filter: brightness(1.12);
+}
+.dangerPill {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+.primaryPill {
+  height: 32px;
+  padding: 0 17px;
+  border-radius: 16px;
+  background: var(--accent);
+  color: #fff;
+}
+.swatch {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  border: 2px solid var(--text-3);
   flex-shrink: 0;
+}
+
+/* ---------- Donate / Backups (free-form pages) ---------- */
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 0 0 32px;
+}
+.heroTitle {
+  margin: 6px 0 0;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 700;
+}
+.heroText {
+  margin: -4px 0 4px;
+  max-width: 320px;
+  font-size: 13px;
+  line-height: 17px;
+  color: var(--text-2);
+}
+.heroText a,
+.inlineLink {
+  color: var(--link);
+  text-decoration: none;
+}
+.divider {
+  height: 1px;
+  background: var(--border);
+}
+.plainRow {
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 14px;
+  padding: 10px 24px;
+  width: 100%;
+  text-align: left;
+  font-size: 14px;
 }
-.radioOn {
-  border-color: var(--ultramarine);
+.plainText {
+  flex: 1;
+  min-width: 0;
 }
-.radioOn::after {
-  content: "";
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--ultramarine);
+.plainTitle {
+  font-size: 14px;
+  line-height: 20px;
 }
+.plainDesc {
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-2);
+  max-width: 645px;
+}
+.donateRow {
+  padding: 23px 31px 21px;
+}
+.pillLg {
+  height: 32px;
+  padding: 0 16px;
+  border-radius: 16px;
+}
+.lead {
+  margin: 0 0 6px;
+  padding: 0 24px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-2);
+}
+.subhead {
+  margin: 27px 24px 6px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+/* ---------- Profile editor ---------- */
 .profileTop {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  padding: 12px 0 4px;
+  padding-bottom: 20px;
 }
 .avatarBtn {
   position: relative;
@@ -121,11 +370,11 @@ button.row:hover {
   position: absolute;
   right: -2px;
   bottom: -2px;
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
-  background: var(--bg-elevated);
-  box-shadow: var(--shadow-pop);
+  background: var(--bg-pill);
+  border: 2px solid var(--bg-chat);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -136,79 +385,59 @@ button.row:hover {
   flex-wrap: wrap;
   justify-content: center;
 }
-.swatch {
+.colorDot {
   width: 24px;
   height: 24px;
   border-radius: 50%;
   border: 2px solid transparent;
 }
-.swatchOn {
-  outline: 2px solid var(--ultramarine);
+.colorDotOn {
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-.form {
+.inputRow {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  margin-top: 16px;
+  gap: 4px;
+  padding: 10px 16px;
+}
+.inputRow + .inputRow {
+  border-top: 1px solid var(--card-border);
+}
+.inputLabel {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-2);
+}
+.inputBare {
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-size: 14px;
+  line-height: 20px;
+  padding: 0;
 }
 .actions {
   display: flex;
-  gap: 8px;
   justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
 }
-
-/* Sidebar nav */
-.nav {
-  flex: 1;
-  overflow-y: auto;
-  padding: 0 8px 12px;
-}
-.navItem {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  width: 100%;
-  height: 44px;
-  padding: 0 12px;
-  border-radius: 10px;
-  text-align: left;
-  font-size: 14px;
-}
-.navItem:hover {
-  background: var(--bg-hover);
-}
-.navItemOn,
-.navItemOn:hover {
-  background: var(--bg-selected);
-}
-.navProfile {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 10px 12px;
-  border-radius: 10px;
-  text-align: left;
-  margin-bottom: 8px;
-}
-.navProfile:hover {
-  background: var(--bg-hover);
-}
-.navProfileName {
-  font-weight: 600;
-  font-size: 15px;
-}
-.navProfileSub {
+.error {
+  margin-top: 8px;
+  padding: 0 16px;
   font-size: 13px;
-  color: var(--text-2);
+  color: var(--danger);
 }
 
 @media (max-width: 768px) {
   .mobileBack {
     display: inline-flex;
   }
+  .title {
+    padding-top: 18px;
+  }
   .page {
-    padding: 8px 16px 40px;
+    padding: 0 12px 40px;
   }
 }

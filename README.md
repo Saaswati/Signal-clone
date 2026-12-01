@@ -62,7 +62,7 @@ A functional clone of the Signal messenger: phone-number onboarding, a conversat
 - **Chat settings panel** (click the header): disappearing timer, mute, pin, safety number (mocked), contacts, members, leave group.
 - Hover actions on messages (react / reply / more) plus a right-click **context menu**: Reply, React, Copy text, Info, Delete for everyone.
 - **Toasts** for confirmations and incoming messages (click to open); optional desktop notifications and sound.
-- **Settings**: Profile, General, Appearance (theme, text size), Chats (Enter to send), Notifications, **Privacy** (read-receipts and typing-indicator toggles, enforced by the server), Linked devices, Help.
+- **Settings, matched to Signal Desktop screenshots** (colours sampled pixel-for-pixel, spacing measured from 2× captures): Account, Donate, General, Appearance, Chats, Calls, Notifications, Privacy, Data usage, Backups. These work: theme, **chat (bubble) colour**, **zoom level**, text size, spell check, Enter-to-send, notification on/off and content, reaction notifications, push and in-chat sounds, badge count rules, **read receipts and typing indicators (server-enforced)**, default disappearing timer for new groups, turning Stories off (hides the tab), mic/camera permission prompts and *Delete data*.
 
 ### Placeholders ("Coming soon")
 Voice/video calls, Stories, Linked devices, group links, blocking. End-to-end encryption is **simulated**: the UI shows the lock notices and a mock safety number, but messages are stored in plain text.
@@ -288,7 +288,7 @@ The client reconnects with exponential backoff (1s up to 15s). On every reconnec
 - **User discovery is exact-match only.** You find people by their full phone number or username, not by browsing a directory, to prevent account enumeration (Signal works the same way). Search covers your chats and contacts.
 - **Uploads go to local disk.** On hosts with ephemeral storage (Render free tier) they are wiped on redeploy, along with the SQLite file. `AUTO_SEED` restores the demo data automatically. Attach a persistent disk (or use S3) for durability.
 - Calls, stories, linked devices, group links and blocking are "Coming soon" placeholders, as the brief allows.
-- Signal's logo and artwork are not reproduced; the app uses an original chat-bubble mark and hand-drawn icons.
+- Signal's logo and artwork are not reproduced: the welcome screen uses a plain chat-bubble mark, and all icons are hand-drawn SVG paths that match the shape, size and stroke of Signal Desktop's. Inter is self-hosted via `@fontsource-variable/inter` (no Google Fonts dependency).
 
 ---
 

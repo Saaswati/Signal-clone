@@ -4,37 +4,53 @@
    (`data-theme` on <html>).
    ========================================================================== */
 :root {
-  --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 
-  --ultramarine: #2c6bed;
-  --ultramarine-hover: #1d5ad8;
-  --ultramarine-light: #e5edfd;
+  /* Accent used by toggles, primary buttons, links (sampled from Signal Desktop) */
+  --accent: #4c56f0;
+  --accent-hover: #3d47e0;
+  --link: #4c56f0;
+  /* Message bubble / "chat color" (user-selectable, default Ultramarine) */
+  --ultramarine: #2c5be6;
+  --ultramarine-hover: #224cc9;
+  --ultramarine-light: #e6ebfc;
 
   --bg-app: #ffffff;
   --bg-rail: #f6f6f6;
-  --bg-sidebar: #ffffff;
+  --bg-sidebar: #f6f6f6;
   --bg-chat: #ffffff;
   --bg-elevated: #ffffff;
-  --bg-input: #ececec;
-  --bg-hover: #f2f2f2;
+  --bg-card: #f6f6f6;
+  --card-border: #e6e6e6;
+  --bg-input: #e9e9e9;
+  --bg-pill: #e3e3e3;
+  --bg-hover: #ececec;
   --bg-selected: #e3e3e3;
-  --bg-chip: #f0f0f0;
+  --bg-chip: #ececec;
+  --bg-promo: #ffffff;
+  --promo-border: #dedede;
 
   --text-1: #1b1b1b;
   --text-2: #5e5e5e;
   --text-3: #848484;
   --text-on-accent: #ffffff;
-  --text-link: #2c6bed;
+  --text-link: #4c56f0;
 
-  --border: #e9e9e9;
-  --border-strong: #dedede;
-  --danger: #d32f2f;
+  --border: #e3e3e3;
+  --border-strong: #d4d4d4;
+  --danger: #d92d1f;
+  --danger-bg: #fbe3df;
   --online: #27ae60;
+
+  --toggle-off: #dedede;
+  --toggle-off-border: #cfcfcf;
+  --knob: #ffffff;
+  --icon-hole: #e3e3e3;
 
   --bubble-in: #e9e9e9;
   --bubble-in-text: #1b1b1b;
   --bubble-in-meta: #6b6b6b;
-  --bubble-out: #2c6bed;
+  --bubble-out: var(--ultramarine);
   --bubble-out-text: #ffffff;
   --bubble-out-meta: rgba(255, 255, 255, 0.82);
   --quote-in: rgba(255, 255, 255, 0.55);
@@ -51,26 +67,42 @@
   color-scheme: light;
 }
 
+/* Values sampled pixel-for-pixel from Signal Desktop's dark theme */
 [data-theme="dark"] {
-  --ultramarine-light: #1d2a47;
-  --bg-app: #121212;
-  --bg-rail: #1b1b1b;
-  --bg-sidebar: #121212;
-  --bg-chat: #121212;
+  --accent: #5863f6;
+  --accent-hover: #6a74f7;
+  --link: #9aa1f8;
+  --text-link: #9aa1f8;
+  --ultramarine-light: #1d2547;
+
+  --bg-app: #191919;
+  --bg-rail: #1e1e1e;
+  --bg-sidebar: #1e1e1e;
+  --bg-chat: #191919;
   --bg-elevated: #2b2b2b;
-  --bg-input: #303030;
-  --bg-hover: #1f1f1f;
-  --bg-selected: #2e2e2e;
-  --bg-chip: #262626;
+  --bg-card: #232323;
+  --card-border: #343434;
+  --bg-input: #2c2c2c;
+  --bg-pill: #313131;
+  --bg-hover: #262626;
+  --bg-selected: #313131;
+  --bg-chip: #2c2c2c;
+  --bg-promo: #3b3b3b;
+  --promo-border: #5e5e5e;
 
   --text-1: #e9e9e9;
-  --text-2: #b9b9b9;
+  --text-2: #a5a5a5;
   --text-3: #8b8b8b;
-  --text-link: #6191f3;
 
-  --border: #262626;
+  --border: #2c2c2c;
   --border-strong: #3b3b3b;
-  --danger: #f25757;
+  --danger: #ec5946;
+  --danger-bg: #3b2927;
+
+  --toggle-off: #313131;
+  --toggle-off-border: #494949;
+  --knob: #eaeaea;
+  --icon-hole: #313131;
 
   --bubble-in: #3b3b3b;
   --bubble-in-text: #e9e9e9;
@@ -108,6 +140,7 @@ body {
   font-size: 14px;
   line-height: 20px;
   -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv11", "ss01";
   overflow: hidden;
 }
 

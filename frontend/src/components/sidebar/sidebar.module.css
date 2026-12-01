@@ -5,28 +5,45 @@
   min-height: 0;
 }
 
-/* ---------- Header ---------- */
+/* ---------- Header (measured: title 20px/700 at x24, icons on a 36px pitch) ---------- */
 .header {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 14px 12px 8px 16px;
-  min-height: 56px;
+  gap: 8px;
+  height: 44px;
+  padding: 0 11px 0 24px;
+  flex-shrink: 0;
+}
+.headerBtn {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-1);
+  flex-shrink: 0;
+}
+.headerBtn:hover {
+  background: var(--bg-hover);
 }
 .headerTitle {
   flex: 1;
   margin: 0;
   font-size: 20px;
   line-height: 26px;
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: -0.2px;
   display: flex;
-  flex-direction: column;
+  align-items: baseline;
+  gap: 8px;
 }
 .headerSub {
   font-size: 12px;
   line-height: 16px;
   font-weight: 400;
   color: var(--text-3);
+  letter-spacing: 0;
 }
 .subHeaderTitle {
   flex: 1;
@@ -34,29 +51,32 @@
   font-size: 16px;
   font-weight: 600;
 }
+.header > button:first-child:not(.headerBtn) {
+  margin-left: -14px;
+}
 
-/* ---------- Search ---------- */
+/* ---------- Search (239×28, radius 8) + filter button ---------- */
 .searchWrap {
-  padding: 4px 12px 8px;
+  padding: 6px 11px 8px 16px;
   display: flex;
-  gap: 6px;
+  gap: 12px;
   align-items: center;
+  flex-shrink: 0;
 }
 .search {
   flex: 1;
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 34px;
-  padding: 0 6px 0 10px;
+  height: 28px;
+  padding: 0 6px 0 7px;
   border-radius: 8px;
   background: var(--bg-input);
-  color: var(--text-3);
+  color: var(--text-2);
   border: 1px solid transparent;
 }
 .search:focus-within {
-  border-color: var(--ultramarine);
-  background: var(--bg-sidebar);
+  border-color: var(--accent);
 }
 .search input {
   flex: 1;
@@ -68,11 +88,11 @@
   font-size: 14px;
 }
 .search input::placeholder {
-  color: var(--text-3);
+  color: var(--text-2);
 }
 .clearBtn {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   display: flex;
   align-items: center;
@@ -83,34 +103,115 @@
   background: var(--bg-hover);
 }
 .filterBtn {
-  width: 34px;
-  height: 34px;
+  width: 28px;
+  height: 28px;
   border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--text-2);
+  color: var(--text-1);
+  flex-shrink: 0;
 }
 .filterBtn:hover {
   background: var(--bg-hover);
 }
-.filterBtnOn {
-  background: var(--ultramarine);
-  color: #fff;
-}
+.filterBtnOn,
 .filterBtnOn:hover {
-  background: var(--ultramarine-hover);
+  background: var(--accent);
+  color: #fff;
 }
 .filterNote {
   margin: 0 12px 6px;
   padding: 6px 10px;
   border-radius: 8px;
-  background: var(--ultramarine-light);
+  background: var(--bg-input);
   color: var(--text-1);
   font-size: 13px;
   display: flex;
   justify-content: space-between;
   align-items: center;
+}
+
+/* ---------- Empty list + promo card ---------- */
+.panel {
+  position: relative;
+}
+.promoFloating {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+.noChats {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0 24px;
+  color: var(--text-2);
+}
+.noChats strong {
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.noChats span {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 18px;
+}
+.promo {
+  margin: 0 12px 12px;
+  padding: 17px 16px 8px 17px;
+  border-radius: 12px;
+  background: var(--bg-promo);
+  border: 1px solid var(--promo-border);
+  display: grid;
+  grid-template-columns: 39px 1fr;
+  column-gap: 13px;
+  flex-shrink: 0;
+}
+.promoIcon {
+  width: 39px;
+  height: 39px;
+  border-radius: 50%;
+  background: #c7cbfb;
+  color: #3c40a8;
+  border: 1.5px solid #1e1e1e;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.promoTitle {
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--text-1);
+}
+.promoText {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-2);
+}
+.promoActions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-top: 10px;
+}
+.promoActions button {
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--link);
+}
+.promoActions button:hover {
+  background: rgba(154, 161, 248, 0.1);
 }
 
 /* ---------- List ---------- */

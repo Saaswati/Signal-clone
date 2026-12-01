@@ -10,6 +10,7 @@ import { AVATAR_COLOR_KEYS, avatarColor } from "@/lib/colors";
 import { DISAPPEARING_OPTIONS, firstName } from "@/lib/format";
 import type { User } from "@/lib/types";
 import { useChat } from "@/store/chat";
+import { usePrefs } from "@/store/prefs";
 import { useUI } from "@/store/ui";
 import s from "./sidebar.module.css";
 
@@ -22,7 +23,7 @@ export function NewGroupPanel() {
   const [query, setQuery] = useState("");
   const [title, setTitle] = useState("");
   const [color, setColor] = useState("A110");
-  const [timer, setTimer] = useState(0);
+  const [timer, setTimer] = useState(() => usePrefs.getState().defaultTimer);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 

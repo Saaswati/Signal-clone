@@ -79,6 +79,14 @@ export function prettyPhone(phone: string): string {
   return phone;
 }
 
+/** Local "national" format, as Signal shows under your name:
+ * "+917009059384" -> "070090 59384", "+15550100007" -> "(555) 010-0007". */
+export function nationalPhone(phone: string): string {
+  if (phone.startsWith("+91") && phone.length === 13) return `0${phone.slice(3, 8)} ${phone.slice(8)}`;
+  if (phone.startsWith("+1") && phone.length === 12) return `(${phone.slice(2, 5)}) ${phone.slice(5, 8)}-${phone.slice(8)}`;
+  return phone;
+}
+
 export const DISAPPEARING_OPTIONS: { label: string; seconds: number }[] = [
   { label: "Off", seconds: 0 },
   { label: "30 seconds", seconds: 30 },
