@@ -237,3 +237,62 @@ def test_keep_muted_chats_archived(client):
     client.patch("/api/users/me", json={"keep_muted_archived": False}, headers=auth(a_t))
     client.post(f"/api/conversations/{conv['id']}/messages", json={"body": "ping 2"}, headers=auth(b_t))
     assert client.get(f"/api/conversations/{conv['id']}", headers=auth(a_t)).json()["is_archived"] is False
+
+
+def test_header_menu_mute_unread_and_delete_chat(client):
+    a_t, _ = login(client, "+15550000701", "Menu User")
+    b_t, _ = login(client, "+15550000702", "Other User")
+    _, me = login(client, "+15550000701")
+    conv = client.post("/api/conversations/direct", json={"user_id": me["id"]}, headers=auth(b_t)).json()
+    cid = conv["id"]
+    url = f"/api/conversations/{cid}"
+    msg = client.post(f"{url}/messages", json={"body": "one"}, headers=auth(b_t)).json()
+
+    # Timed mute: reported with its end time; a past time is refused.
+    r = client.patch(f"{url}/me", json={"is_muted": True, "muted_until": "2999-01-01T00:00:00Z"}, headers=auth(a_t)).json()
+    assert r["is_muted"] is True and r["muted_until"].startswith("2999-01-01")
+    bad = client.patch(f"{url}/me", json={"is_muted": True, "muted_until": "2000-01-01T00:00:00Z"}, headers=auth(a_t))
+    assert bad.status_code == 422
+    # "Always" clears the end time; Unmute clears both.
+    r = client.patch(f"{url}/me", json={"is_muted": True}, headers=auth(a_t)).json()
+    assert r["is_muted"] is True and r["muted_until"] is None
+    assert client.patch(f"{url}/me", json={"is_muted": False}, headers=auth(a_t)).json()["is_muted"] is False
+
+    # Mark as unread survives until the chat is read again.
+    client.post(f"{url}/read", json={"message_id": msg["id"]}, headers=auth(a_t))
+    r = client.patch(f"{url}/me", json={"marked_unread": True}, headers=auth(a_t)).json()
+    assert r["marked_unread"] is True and r["unread_count"] == 0
+    client.post(f"{url}/read", json={"message_id": msg["id"]}, headers=auth(a_t))
+    assert client.get(url, headers=auth(a_t)).json()["marked_unread"] is False
+
+    # Delete chat: history gone for me only, chat leaves my list until a new message.
+    assert client.delete(f"{url}/messages", headers=auth(a_t)).status_code == 204
+    assert cid not in [c["id"] for c in client.get("/api/conversations", headers=auth(a_t)).json()]
+    assert client.get(f"{url}/messages", headers=auth(a_t)).json()["messages"] == []
+    assert len(client.get(f"{url}/messages", headers=auth(b_t)).json()["messages"]) == 1
+    client.post(f"{url}/messages", json={"body": "two"}, headers=auth(b_t))
+    assert cid in [c["id"] for c in client.get("/api/conversations", headers=auth(a_t)).json()]
+    assert [m["body"] for m in client.get(f"{url}/messages", headers=auth(a_t)).json()["messages"]] == ["two"]
+
+
+def test_block_and_unblock_direct_chat(client):
+    a_t, _ = login(client, "+15550000801", "Blocker")
+    b_t, _ = login(client, "+15550000802", "Blocked One")
+    _, me = login(client, "+15550000801")
+    _, them = login(client, "+15550000802")
+    conv = client.post("/api/conversations/direct", json={"user_id": me["id"]}, headers=auth(b_t)).json()
+    url = f"/api/conversations/{conv['id']}"
+    client.post(f"{url}/messages", json={"body": "before"}, headers=auth(b_t))
+
+    assert client.put(f"/api/users/{them['id']}/block", headers=auth(a_t)).status_code == 204
+    assert client.get(url, headers=auth(a_t)).json()["is_blocked"] is True
+    # I can't message someone I blocked...
+    assert client.post(f"{url}/messages", json={"body": "hi"}, headers=auth(a_t)).status_code == 403
+    # ...and what they send is stored but hidden from me, and stays "sent" for them.
+    sent = client.post(f"{url}/messages", json={"body": "while blocked"}, headers=auth(b_t)).json()
+    assert sent["status"] == "sent"
+    assert [m["body"] for m in client.get(f"{url}/messages", headers=auth(a_t)).json()["messages"]] == ["before"]
+
+    assert client.delete(f"/api/users/{them['id']}/block", headers=auth(a_t)).status_code == 204
+    assert client.get(url, headers=auth(a_t)).json()["is_blocked"] is False
+    assert client.post(f"{url}/messages", json={"body": "hi again"}, headers=auth(a_t)).status_code in (200, 201)

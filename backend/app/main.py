@@ -41,7 +41,14 @@ def _upgrade_schema() -> None:
     add columns that create_all() can't add to an existing table."""
     cols = {c["name"] for c in inspect(engine).get_columns("messages")}
     user_cols = {c["name"] for c in inspect(engine).get_columns("users")}
+    member_cols = {c["name"] for c in inspect(engine).get_columns("conversation_members")}
     with engine.begin() as conn:
+        if "muted_until" not in member_cols:
+            conn.execute(text("ALTER TABLE conversation_members ADD COLUMN muted_until DATETIME"))
+        if "marked_unread" not in member_cols:
+            conn.execute(text("ALTER TABLE conversation_members ADD COLUMN marked_unread BOOLEAN NOT NULL DEFAULT 0"))
+        if "cleared_message_id" not in member_cols:
+            conn.execute(text("ALTER TABLE conversation_members ADD COLUMN cleared_message_id INTEGER NOT NULL DEFAULT 0"))
         if "keep_muted_archived" not in user_cols:
             conn.execute(text("ALTER TABLE users ADD COLUMN keep_muted_archived BOOLEAN NOT NULL DEFAULT 0"))
         if "edited_at" not in cols:

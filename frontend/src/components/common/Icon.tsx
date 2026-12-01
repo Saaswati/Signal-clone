@@ -157,6 +157,19 @@ const ICONS: Record<string, ReactNode> = {
       {P("M12 9.5V13l2.3 1.6 M10 3h4")}
     </>
   ),
+  // Timer with a slash (Disappearing messages, off).
+  timerOff: (
+    <>
+      {P("M7.1 7.6A7.5 7.5 0 0 0 17.4 18.2 M9.3 6A7.5 7.5 0 0 1 19 15.6 M12 9.5v2 M10 3h4 M4 4l16 16")}
+    </>
+  ),
+  alert: (
+    <>
+      <circle cx="12" cy="12" r="8.4" />
+      {P("M12 7.6v5.4")}
+      <circle cx="12" cy="16.2" r=".5" fill="currentColor" />
+    </>
+  ),
   bell: P("M5.2 16.8h13.6c-1.3-1.3-1.9-2.6-1.9-4.4v-2.2a4.9 4.9 0 0 0-9.8 0v2.2c0 1.8-.6 3.1-1.9 4.4Z M10 19.6a2.2 2.2 0 0 0 4 0"),
   bellOff: P("M6 16.5h10.5 M17.5 13.6V10a5.5 5.5 0 0 0-8.4-4.6 M7.5 10v4.5L6 16.5 M10 19.5a2 2 0 0 0 4 0 M4 4l16 16"),
   pin: P("M14.5 3.8 20.2 9.5l-2.6.6-3.4 3.4-.4 3.9-2.6-2.6L5.6 20.4l-.8-.8 5.6-5.6-2.6-2.6 3.9-.4 3.4-3.4.6-2.6Z"),
@@ -281,6 +294,64 @@ const ICONS: Record<string, ReactNode> = {
     </>
   ),
   forward: P("M13.5 5.5 19.5 11.5 13.5 17.5 M19 11.5H10a6 6 0 0 0-6 6v1"),
+  // Person with a question mark ("Name not verified").
+  userQuestion: (
+    <>
+      <circle cx="9.5" cy="8" r="3.5" />
+      {P("M3.5 19.5a6 6 0 0 1 9.6-4.8")}
+      {P("M16.2 13.2a2.2 2.2 0 1 1 3 2c-.6.3-.9.7-.9 1.3v.4")}
+      <circle cx="18.3" cy="19.6" r=".35" fill="currentColor" />
+    </>
+  ),
+  // Four linked dots around a centre ("Signal Connection").
+  connection: (
+    <>
+      <circle cx="12" cy="12" r="2.2" />
+      <circle cx="7" cy="6.5" r="2.2" />
+      <circle cx="17" cy="6.5" r="2.2" />
+      <circle cx="7" cy="17.5" r="2.2" />
+      <circle cx="17" cy="17.5" r="2.2" />
+      <circle cx="12" cy="3.4" r="1.2" />
+      <circle cx="12" cy="20.6" r="1.2" />
+      <circle cx="3.4" cy="12" r="1.2" />
+      <circle cx="20.6" cy="12" r="1.2" />
+    </>
+  ),
+  // Emoji panel category tabs.
+  catAnimals: (
+    <>
+      <circle cx="12" cy="13" r="6.5" />
+      <circle cx="6.3" cy="6.6" r="2.3" />
+      <circle cx="17.7" cy="6.6" r="2.3" />
+      <circle cx="9.6" cy="12" r=".6" fill="currentColor" />
+      <circle cx="14.4" cy="12" r=".6" fill="currentColor" />
+      {P("M10.6 15.4c.8.7 2 .7 2.8 0")}
+    </>
+  ),
+  catFood: P("M3.8 11.5h16.4a8.2 8.2 0 0 1-16.4 0Z M9 19.3h6 M9 8.5c-.9-1-.9-2 0-3 M12 8.5c-.9-1-.9-2 0-3 M15 8.5c-.9-1-.9-2 0-3"),
+  catActivity: (
+    <>
+      <circle cx="12" cy="12" r="8.2" />
+      {P("M12 8.3l3.4 2.5-1.3 4h-4.2l-1.3-4Z M12 3.8v4.5 M15.4 10.8l4.3-1.4 M14.1 14.8l2.6 3.6 M9.9 14.8l-2.6 3.6 M8.6 10.8 4.3 9.4")}
+    </>
+  ),
+  catTravel: (
+    <>
+      {P("M5 15.5V12l1.8-4.6A2 2 0 0 1 8.7 6h6.6a2 2 0 0 1 1.9 1.4L19 12v3.5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1Z M5 12h14 M6.5 16.5v1.8 M17.5 16.5v1.8")}
+      <circle cx="8" cy="14.2" r=".8" fill="currentColor" />
+      <circle cx="16" cy="14.2" r=".8" fill="currentColor" />
+    </>
+  ),
+  catObjects: P("M9 17.5h6 M9.8 20h4.4 M12 3.8a5.8 5.8 0 0 0-3.4 10.5c.3.3.5.7.5 1.1v1.1h5.8v-1.1c0-.4.2-.8.5-1.1A5.8 5.8 0 0 0 12 3.8Z"),
+  catSymbols: P("M5.5 4.5h13a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1v-13a1 1 0 0 1 1-1Z M12 4.5v15 M4.5 12h15 M6.8 8.2h3 M8.3 6.7v3 M14.4 8.2h3 M6.9 14.4l2.8 2.8 M9.7 14.4l-2.8 2.8 M14.4 15.1h3 M14.4 16.7h3"),
+  catFlags: P("M5.5 20.5V4.5 M5.5 5.2c3.5-2 6.5 2 10 0l2.5-.7v8.8l-2.5.7c-3.5 2-6.5-2-10 0"),
+  // Chat bubble with a notch for the unread dot (Mark as unread).
+  chatUnread: (
+    <>
+      {P("M13.6 4a8.2 8.2 0 1 0 6.3 6.6 M8.1 19.2l-3.3 1a.6.6 0 0 1-.75-.75l1-3.3A8.2 8.2 0 0 1 4 12")}
+      <circle cx="18.2" cy="5.8" r="2.2" />
+    </>
+  ),
   selectCircle: (
     <>
       <circle cx="12" cy="12" r="8.4" />

@@ -294,3 +294,87 @@
     min-height: 44px;
   }
 }
+
+/* ---------- Contact "About" card ---------- */
+.about {
+  position: relative;
+  width: 268px;
+  max-width: calc(100vw - 32px);
+  padding: 14px 13px 13px;
+  border-radius: 28px;
+  background: var(--about-bg);
+  color: var(--text-1);
+  box-shadow: var(--shadow-pop);
+  animation: pop-in 0.14s ease-out;
+}
+.aboutClose {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--about-card);
+  color: var(--text-1);
+}
+.aboutClose:hover {
+  filter: brightness(0.95);
+}
+.aboutAvatar {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+.aboutCard {
+  border-radius: 18px;
+  border: 1px solid var(--about-card-border);
+  background: var(--about-card);
+  padding: 6px 0;
+}
+.aboutRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 26px;
+  padding: 0 12px;
+  font-size: 14px;
+  line-height: 18px;
+  text-align: left;
+  color: var(--text-1);
+}
+.aboutRow > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.aboutRow b {
+  font-weight: 600;
+}
+.aboutRowLink {
+  cursor: pointer;
+}
+.aboutRowLink:hover > span {
+  text-decoration: underline;
+}
+.aboutChevron {
+  color: var(--text-2);
+}
+
+/* Selectable rows (notification choice, group picker) */
+.pickRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  text-align: left;
+  color: var(--text-1);
+}
+.pickRow:hover:not(:disabled) {
+  background: var(--bg-hover);
+}

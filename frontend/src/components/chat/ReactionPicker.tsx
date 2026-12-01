@@ -12,11 +12,16 @@ export const DEFAULT_REACTIONS = ["❤️", "👍", "👎", "😂", "😮", "�
 /** The reaction bar shown above a message; "⋯" opens the full emoji panel. */
 export function ReactionPicker({
   anchor,
+  align = "start",
   selected,
   onPick,
   onClose,
 }: {
+  /** The message bubble the bar belongs to. */
   anchor: DOMRect;
+  /** Signal sits the bar over the message, sticking out a little past its
+   * leading edge: left for incoming messages, right for your own. */
+  align?: "start" | "end";
   selected?: string;
   onPick: (emoji: string) => void;
   onClose: () => void;
@@ -30,10 +35,14 @@ export function ReactionPicker({
     const el = ref.current;
     if (!el) return;
     const { width, height } = el.getBoundingClientRect();
-    const left = Math.min(Math.max(8, anchor.left + anchor.width / 2 - width / 2), window.innerWidth - width - 8);
-    const top = anchor.top - height - 8 < 8 ? anchor.bottom + 8 : anchor.top - height - 8;
+    const OVERHANG = 36;
+    const wanted = align === "end" ? anchor.right + OVERHANG - width : anchor.left - OVERHANG;
+    const left = Math.min(Math.max(8, wanted), window.innerWidth - width - 8);
+    // Overlap the top of the bubble slightly; flip below it near the top edge.
+    const above = anchor.top - height + 6;
+    const top = above < 8 ? anchor.bottom - 6 : above;
     setPos({ top, left });
-  }, [anchor]);
+  }, [anchor, align]);
 
   useEffect(() => {
     if (full) return; // the emoji panel handles its own outside clicks

@@ -4,9 +4,9 @@
   min-height: 0;
 }
 .inner {
-  max-width: 560px;
+  max-width: 640px;
   margin: 0 auto;
-  padding: 28px 20px 40px;
+  padding: 24px 20px 40px;
 }
 .top {
   display: flex;
@@ -17,12 +17,17 @@
 }
 .name {
   margin-top: 12px;
-  font-size: 22px;
-  line-height: 28px;
+  font-size: 24px;
+  line-height: 30px;
   font-weight: 600;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
+  color: var(--text-1);
+}
+.nameLink {
+  font-family: inherit;
+  cursor: pointer;
 }
 .sub {
   color: var(--text-2);
@@ -34,70 +39,128 @@
   color: var(--text-1);
   white-space: pre-wrap;
 }
+
+/* Video / Audio / Mute / Search: a soft pill with the label underneath. */
 .quickActions {
   display: flex;
   justify-content: center;
   gap: 10px;
-  margin: 20px 0 8px;
+  margin: 16px 0 20px;
 }
 .quick {
-  width: 76px;
-  padding: 10px 0 8px;
-  border-radius: 10px;
-  background: var(--bg-input);
+  width: 46px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   font-size: 12px;
+  font-weight: 500;
   color: var(--text-1);
 }
-.quick:hover {
-  background: var(--bg-selected);
+.quickIcon {
+  width: 40px;
+  height: 30px;
+  border-radius: 15px;
+  display: grid;
+  place-items: center;
+  background: var(--quick-bg);
 }
-.section {
+.quick:hover .quickIcon {
+  filter: brightness(1.15);
+}
+.quickActive .quickIcon {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* Rounded cards holding rows, like Signal's settings groups. */
+.card {
   margin-top: 16px;
-  padding-top: 8px;
-  border-top: 1px solid var(--border);
+  padding: 6px 0;
+  border-radius: 16px;
+  border: 1px solid var(--card-border);
+  background: var(--card-bg);
 }
 .sectionTitle {
-  padding: 10px 12px 6px;
-  font-size: 14px;
+  padding: 18px 13px 0;
+  font-size: 13px;
   font-weight: 600;
-  display: flex;
-  justify-content: space-between;
+  color: var(--text-1);
 }
 .item {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   width: 100%;
-  min-height: 48px;
-  padding: 8px 12px;
-  border-radius: 10px;
+  min-height: 40px;
+  padding: 6px 13px;
   text-align: left;
+  cursor: pointer;
+  color: var(--text-1);
 }
 .item:hover {
   background: var(--bg-hover);
 }
+.item[data-soon] {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
 .itemIcon {
-  color: var(--text-1);
   flex-shrink: 0;
 }
-.itemLabel {
+.itemText {
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.itemLabel {
+  font-size: 14px;
+  line-height: 20px;
+}
+.itemDesc {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-2);
 }
 .itemValue {
   color: var(--text-2);
   font-size: 13px;
+}
+.pill {
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px 0 14px;
+  border-radius: 15px;
+  background: var(--quick-bg);
+  font-size: 14px;
+  color: var(--text-1);
 }
-.danger {
-  color: var(--danger);
+.pill:hover {
+  filter: brightness(1.15);
 }
+.moreBtn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--text-1);
+}
+.moreBtn:hover {
+  background: var(--quick-bg);
+}
+.colorDot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  margin-right: 6px;
+}
+.danger,
 .danger .itemIcon {
   color: var(--danger);
 }
@@ -106,9 +169,9 @@
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 56px;
-  padding: 6px 12px;
-  border-radius: 10px;
+  min-height: 44px;
+  padding: 4px 13px;
+  color: var(--text-1);
   text-align: left;
 }
 .member:hover {
@@ -138,10 +201,10 @@
   color: var(--text-2);
 }
 .addIcon {
-  width: 40px;
-  height: 40px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
-  background: var(--bg-input);
+  background: var(--quick-bg);
   display: flex;
   align-items: center;
   justify-content: center;

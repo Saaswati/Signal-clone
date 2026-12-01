@@ -28,7 +28,7 @@ function ConversationRowImpl({ conv, selected, onSelect }: Props) {
 
   const typers = Object.keys(typingMap ?? {}).map(Number);
   const m = conv.last_message;
-  const unread = conv.unread_count > 0;
+  const unread = conv.unread_count > 0 || !!conv.marked_unread;
   const mine = m && m.kind === "text" && m.sender_id === meId;
 
   const hasDraft = !!draftText || hasQuote;
@@ -85,7 +85,8 @@ function ConversationRowImpl({ conv, selected, onSelect }: Props) {
           )}
           {unread && (
             <span className={`${s.unreadBadge} ${conv.is_muted ? s.unreadBadgeMuted : ""}`}>
-              {conv.unread_count > 99 ? "99+" : conv.unread_count}
+              {/* "Mark as unread" with nothing new shows an empty badge, like Signal */}
+              {conv.unread_count > 99 ? "99+" : conv.unread_count || ""}
             </span>
           )}
         </div>

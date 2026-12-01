@@ -42,6 +42,9 @@ export function useKeyboardShortcuts() {
       };
 
       if (e.key === "Escape") {
+        // An open popover (menu, reaction bar, emoji panel) closes itself;
+        // don't also close the panel behind it.
+        if (document.querySelector('[role="menu"], [role="dialog"][aria-label="Emoji"]')) return;
         if (ui.modal) return ui.closeModal();
         if (selected && chat.editing[selected]) return chat.setEditing(selected, null);
         if (selected && chat.replyTo[selected]) return chat.setReplyTo(selected, null);

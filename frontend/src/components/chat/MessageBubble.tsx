@@ -307,7 +307,7 @@ function MessageBubbleImpl({ m, conv, own, first, last, flash, onQuoteClick }: P
               className={s.actionBtn}
               aria-label="React"
               data-tip="React"
-              onClick={(e) => setPickerAnchor(e.currentTarget.getBoundingClientRect())}
+              onClick={() => setPickerAnchor(bubbleRef.current!.getBoundingClientRect())}
             >
               <Icon name="heartPlus" size={22} strokeWidth={1.7} />
             </button>
@@ -330,7 +330,13 @@ function MessageBubbleImpl({ m, conv, own, first, last, flash, onQuoteClick }: P
 
       {menu.anchor && <Menu anchor={menu.anchor} onClose={menu.close} items={menuItems} align="start" />}
       {pickerAnchor && (
-        <ReactionPicker anchor={pickerAnchor} selected={myReaction} onPick={react} onClose={() => setPickerAnchor(null)} />
+        <ReactionPicker
+          anchor={pickerAnchor}
+          align={own ? "end" : "start"}
+          selected={myReaction}
+          onPick={react}
+          onClose={() => setPickerAnchor(null)}
+        />
       )}
     </div>
   );

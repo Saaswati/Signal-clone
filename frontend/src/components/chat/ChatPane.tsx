@@ -8,6 +8,8 @@ import s from "./chat.module.css";
 import { ChatHeader } from "./ChatHeader";
 import { Composer } from "./Composer";
 import { MessageList } from "./MessageList";
+import { useChatActions } from "./useChatActions";
+import type { Conversation } from "@/lib/types";
 
 /** One open conversation: header + (timeline & composer | details panel). */
 export function ChatPane({ conversationId }: { conversationId: number }) {
@@ -30,7 +32,7 @@ export function ChatPane({ conversationId }: { conversationId: number }) {
     if (!lastServerId) return;
     const tryMark = () => {
       const c = useChat.getState().conversations[conversationId];
-      if (document.visibilityState === "visible" && c && (c.unread_count > 0 || c.last_read_message_id < lastServerId)) {
+      if (document.visibilityState === "visible" && c && (c.unread_count > 0 || c.marked_unread || c.last_read_message_id < lastServerId)) {
         markConversationRead(conversationId, lastServerId);
       }
     };
@@ -53,9 +55,26 @@ export function ChatPane({ conversationId }: { conversationId: number }) {
       ) : (
         <>
           <MessageList conv={conv} readPointerAtOpen={readPointerAtOpen} />
-          <Composer conv={conv} />
+          {conv.is_blocked ? <BlockedBar conv={conv} /> : <Composer conv={conv} />}
         </>
       )}
+    </div>
+  );
+}
+
+/** Replaces the composer in a chat with someone you blocked (as Signal does). */
+function BlockedBar({ conv }: { conv: Conversation }) {
+  const actions = useChatActions(conv);
+  const name = conv.peer ? conv.peer.nickname || conv.peer.display_name : conv.title;
+  return (
+    <div className={s.blockedBar}>
+      <p>
+        You blocked <b>{name}</b>. You won&apos;t receive their messages until you unblock them.
+      </p>
+      <div className={s.blockedActions}>
+        <button onClick={actions.confirmDelete}>Delete</button>
+        <button onClick={() => void actions.unblock()}>Unblock</button>
+      </div>
     </div>
   );
 }

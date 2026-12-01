@@ -333,6 +333,7 @@ export const useChat = create<ChatState>((set, get) => {
       patchConversation(conversationId, (c) => ({
         ...c,
         unread_count: 0,
+        marked_unread: false,
         last_read_message_id: Math.max(c.last_read_message_id, messageId),
       })),
 

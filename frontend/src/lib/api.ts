@@ -88,6 +88,9 @@ export const api = {
   lookup: (by: { phone?: string; username?: string }) =>
     request<User>(`/api/users/lookup?${new URLSearchParams(by as Record<string, string>)}`),
 
+  blockUser: (userId: number) => request<void>(`/api/users/${userId}/block`, { method: "PUT" }),
+  unblockUser: (userId: number) => request<void>(`/api/users/${userId}/block`, { method: "DELETE" }),
+
   // contacts
   contacts: () => request<User[]>("/api/contacts"),
   addContact: (by: { phone?: string; username?: string; nickname?: string }) =>
@@ -105,8 +108,12 @@ export const api = {
     id: number,
     patch: { title?: string; description?: string; avatar_color?: string; disappearing_seconds?: number },
   ) => request<Conversation>(`/api/conversations/${id}`, { method: "PATCH", json: patch }),
-  updateMembership: (id: number, patch: { is_muted?: boolean; is_pinned?: boolean; is_archived?: boolean }) =>
-    request<Conversation>(`/api/conversations/${id}/me`, { method: "PATCH", json: patch }),
+  updateMembership: (
+    id: number,
+    patch: { is_muted?: boolean; muted_until?: string | null; is_pinned?: boolean; is_archived?: boolean; marked_unread?: boolean },
+  ) => request<Conversation>(`/api/conversations/${id}/me`, { method: "PATCH", json: patch }),
+  /** "Delete" chat: clears the history for me only. */
+  deleteChat: (id: number) => request<void>(`/api/conversations/${id}/messages`, { method: "DELETE" }),
   addMembers: (id: number, userIds: number[]) =>
     request<Conversation>(`/api/conversations/${id}/members`, { method: "POST", json: { user_ids: userIds } }),
   removeMember: (id: number, userId: number) =>

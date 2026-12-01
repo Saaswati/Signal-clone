@@ -95,7 +95,13 @@ export interface Conversation {
   my_role: "admin" | "member";
   disappearing_seconds: number;
   is_muted: boolean;
+  /** When a timed mute ends; null while muted "Always" or not muted. */
+  muted_until?: string | null;
   is_pinned: boolean;
+  /** "Mark as unread": shows an unread dot until the chat is opened. */
+  marked_unread?: boolean;
+  /** 1:1 chats: I have blocked the other person. */
+  is_blocked?: boolean;
   is_archived: boolean;
   unread_count: number;
   last_read_message_id: number;

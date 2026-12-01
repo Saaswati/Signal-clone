@@ -11,7 +11,8 @@ import { ConversationAvatar, UserAvatar } from "@/components/common/Avatar";
 import { Spinner } from "@/components/common/Controls";
 import { Icon } from "@/components/common/Icon";
 import { useNow } from "@/hooks/useNow";
-import { dayKey, daySeparator, prettyPhone } from "@/lib/format";
+import { dayKey, daySeparator } from "@/lib/format";
+import { commonGroups, commonGroupsLine, groupMembersLine } from "@/lib/people";
 import { systemText } from "@/lib/messageText";
 import type { Conversation, Message } from "@/lib/types";
 import { useAuth } from "@/store/auth";
@@ -239,10 +240,17 @@ export function MessageList({ conv, readPointerAtOpen }: { conv: Conversation; r
 }
 
 /** Top-of-chat card (Signal's "conversation hero"): avatar overlapping a
- * rounded bordered card, name, and context about the chat. */
+ * rounded bordered card, the name (opens the About card in 1:1 chats), a
+ * "Name not verified" chip for people outside your contacts, and a line
+ * about shared groups / group members. */
 function Hero({ conv }: { conv: Conversation }) {
+  const meId = useAuth((st) => st.me!.id);
+  const conversations = useChat((st) => st.conversations);
+  const openModal = useUI((st) => st.openModal);
+  const peer = conv.peer;
+
   let chip: React.ReactNode = null;
-  let sub = "";
+  let line: React.ReactNode = null;
   let about = "";
   if (conv.is_note_to_self) {
     chip = (
@@ -253,24 +261,55 @@ function Hero({ conv }: { conv: Conversation }) {
     );
     about = "You can add notes for yourself in this chat. If your account has any linked devices, new notes will be synced.";
   } else if (conv.type === "group") {
-    sub = `${conv.members.length} member${conv.members.length === 1 ? "" : "s"}`;
+    const others = conv.members.filter((m) => m.user.id !== meId);
+    if (others.length && !others.some((m) => m.user.is_contact)) chip = <UnverifiedChip />;
+    line = <HeroLine>{groupMembersLine(others.map((m) => m.user.nickname || m.user.display_name))}</HeroLine>;
     about = conv.description;
-  } else if (conv.peer) {
-    sub = conv.peer.username ? `@${conv.peer.username}` : prettyPhone(conv.peer.phone);
-    about = conv.peer.about;
+  } else if (peer) {
+    if (!peer.is_contact) chip = <UnverifiedChip />;
+    line = <HeroLine>{commonGroupsLine(commonGroups(conversations, peer.id))}</HeroLine>;
   }
+
+  const name = (
+    <>
+      <span>{conv.title}</span>
+      {conv.is_note_to_self && <Icon name="verified" size={20} className={s.verified} />}
+    </>
+  );
   return (
     <div className={s.hero}>
       <span className={s.heroAvatar}>
-        <ConversationAvatar conv={conv} size={72} />
+        <ConversationAvatar conv={conv} size={60} />
       </span>
-      <div className={s.heroName}>
-        <span>{conv.title}</span>
-        {conv.is_note_to_self && <Icon name="verified" size={20} className={s.verified} />}
-      </div>
+      {peer && !conv.is_note_to_self ? (
+        <button className={`${s.heroName} ${s.heroNameLink}`} onClick={() => openModal({ kind: "contactAbout", userId: peer.id })}>
+          {name}
+          <Icon name="chevronRight" size={18} strokeWidth={2.2} className={s.heroChevron} />
+        </button>
+      ) : (
+        <div className={s.heroName}>{name}</div>
+      )}
       {chip}
-      {sub && <div className={s.heroSub}>{sub}</div>}
+      {line}
       {about && <div className={s.heroAbout}>{about}</div>}
+    </div>
+  );
+}
+
+function UnverifiedChip() {
+  return (
+    <span className={`${s.heroChip} ${s.heroChipUnverified}`}>
+      <Icon name="userQuestion" size={15} strokeWidth={1.8} />
+      Name not verified
+    </span>
+  );
+}
+
+function HeroLine({ children }: { children: React.ReactNode }) {
+  return (
+    <div className={s.heroLine}>
+      <Icon name="users" size={15} />
+      <span>{children}</span>
     </div>
   );
 }

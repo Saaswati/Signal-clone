@@ -9,6 +9,7 @@ conversations ──< messages ──< message_receipts   one receipt row per re
                          ├──< reactions            max one reaction per user per message
                          ├──< attachments
                          ├──< hidden_messages      "delete for me", per user
+  users ──< blocks (blocker_id, blocked_id)          1:1 blocking
                          └── reply_to (self FK)    quoted replies
 
 Direct and group chats share the same `conversations` table; `type`
@@ -136,6 +137,12 @@ class ConversationMember(Base):
     # Unread count = messages after the pointer not sent by the member.
     last_read_message_id: Mapped[int] = mapped_column(Integer, default=0)
     is_muted: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Timed mute: muted until this moment. None with is_muted = muted "Always".
+    muted_until: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # "Mark as unread": shows an unread dot until the chat is opened again.
+    marked_unread: Mapped[bool] = mapped_column(Boolean, default=False)
+    # "Delete" chat for me: messages with id <= this are hidden for this member.
+    cleared_message_id: Mapped[int] = mapped_column(Integer, default=0)
     is_pinned: Mapped[bool] = mapped_column(Boolean, default=False)
     is_archived: Mapped[bool] = mapped_column(Boolean, default=False)
 
@@ -203,6 +210,19 @@ class MessageReceipt(Base):
     read_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
     message: Mapped[Message] = relationship(back_populates="receipts")
+
+
+class Block(Base):
+    """A user blocking another user (1:1). Messages from the blocked person
+    are stored but hidden from the blocker and never delivered to them;
+    the blocker can't message the blocked person until they unblock."""
+
+    __tablename__ = "blocks"
+    __table_args__ = (CheckConstraint("blocker_id <> blocked_id", name="ck_block_not_self"),)
+
+    blocker_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    blocked_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
 class HiddenMessage(Base):

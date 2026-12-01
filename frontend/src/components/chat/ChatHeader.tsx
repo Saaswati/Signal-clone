@@ -3,22 +3,20 @@ import { ConversationAvatar } from "@/components/common/Avatar";
 import { IconButton, Menu, useMenu, type MenuItem } from "@/components/common/Controls";
 import { Icon } from "@/components/common/Icon";
 import { useNow } from "@/hooks/useNow";
-import { api } from "@/lib/api";
 import { firstName, lastSeen, timerShort } from "@/lib/format";
 import type { Conversation } from "@/lib/types";
 import { useAuth } from "@/store/auth";
 import { useChat } from "@/store/chat";
 import { useUI } from "@/store/ui";
 import s from "./chat.module.css";
+import { useChatActions } from "./useChatActions";
 
 export function ChatHeader({ conv }: { conv: Conversation }) {
   const meId = useAuth((st) => st.me!.id);
   const presence = useChat((st) => (conv.peer ? st.presence[conv.peer.id] : undefined));
   const select = useChat((st) => st.select);
-  const upsert = useChat((st) => st.upsertConversation);
   const detailsOpen = useUI((st) => st.detailsOpen);
   const setDetailsOpen = useUI((st) => st.setDetailsOpen);
-  const toast = useUI((st) => st.toast);
   const now = useNow();
   const menu = useMenu();
 
@@ -32,21 +30,26 @@ export function ChatHeader({ conv }: { conv: Conversation }) {
     subtitle = presence.is_online ? "Online" : lastSeen(presence.last_seen_at, now);
   }
 
-  const patchMe = async (patch: { is_muted?: boolean; is_pinned?: boolean; is_archived?: boolean }, msg: string) => {
-    try {
-      upsert(await api.updateMembership(conv.id, patch));
-      toast(msg);
-    } catch {
-      toast("Couldn't update this chat");
-    }
-  };
+  const isGroup = conv.type === "group";
+  const actions = useChatActions(conv);
+  const { patchMe } = actions;
 
   const items: MenuItem[] = [
-    { label: "Chat settings", icon: "info", onSelect: () => setDetailsOpen(true) },
+    ...(conv.is_note_to_self ? [] : [{ label: "Disappearing messages", icon: "timer" as const, submenu: actions.timerItems }]),
+    { label: "Mute notifications", icon: "bellOff", submenu: actions.muteItems },
+    { label: isGroup ? "Group settings" : "Chat settings", icon: "settings", onSelect: () => setDetailsOpen(true) },
+    { label: "All media", icon: "image", soon: true },
+    { label: "", divider: true },
+    { label: "Select messages", icon: "selectCircle", soon: true },
+    { label: "", divider: true },
     {
-      label: conv.is_muted ? "Unmute notifications" : "Mute notifications",
-      icon: conv.is_muted ? "bell" : "bellOff",
-      onSelect: () => void patchMe({ is_muted: !conv.is_muted }, conv.is_muted ? "Notifications unmuted" : "Notifications muted"),
+      label: "Mark as unread",
+      icon: "chatUnread",
+      onSelect: async () => {
+        await patchMe({ marked_unread: true });
+        // Leave the chat so opening it doesn't immediately mark it read again.
+        select(null);
+      },
     },
     {
       label: conv.is_pinned ? "Unpin chat" : "Pin chat",
@@ -61,7 +64,25 @@ export function ChatHeader({ conv }: { conv: Conversation }) {
         if (!conv.is_archived) select(null);
       },
     },
+    ...(conv.is_note_to_self
+      ? []
+      : [
+          conv.is_blocked
+            ? { label: "Unblock", icon: "block" as const, onSelect: () => void actions.unblock() }
+            : { label: "Block", icon: "block" as const, onSelect: actions.confirmBlock },
+        ]),
+    { label: "Delete", icon: "trash", onSelect: actions.confirmDelete },
+    ...(isGroup ? [{ label: "Leave group", icon: "logout" as const, onSelect: actions.confirmLeave }] : []),
   ];
+
+  // Signal: with chat settings open, the header is just a back arrow.
+  if (detailsOpen) {
+    return (
+      <header className={`${s.header} ${s.headerBare}`}>
+        <IconButton icon="back" label="Back" size={22} onClick={() => setDetailsOpen(false)} />
+      </header>
+    );
+  }
 
   return (
     <header className={s.header}>
@@ -86,7 +107,7 @@ export function ChatHeader({ conv }: { conv: Conversation }) {
       {!conv.is_note_to_self && (
         <div className={s.headerActions}>
           <IconButton icon="video" label="Video call" soon />
-          <IconButton icon="phone" label="Voice call" soon />
+          {!isGroup && <IconButton icon="phone" label="Voice call" soon />}
         </div>
       )}
       <IconButton
@@ -104,3 +125,4 @@ export function ChatHeader({ conv }: { conv: Conversation }) {
     </header>
   );
 }
+

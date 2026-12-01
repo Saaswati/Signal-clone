@@ -33,7 +33,13 @@ export type Modal =
   | { kind: "forward"; message: Message }
   | { kind: "deleteMessage"; message: Message; canEveryone: boolean }
   | { kind: "storyPrivacy" }
-  | { kind: "qrCode" };
+  | { kind: "qrCode" }
+  | { kind: "muteUntil"; conversationId: number }
+  | { kind: "contactAbout"; userId: number }
+  | { kind: "signalConnection"; userId: number }
+  | { kind: "nickname"; userId: number }
+  | { kind: "notifications"; conversationId: number }
+  | { kind: "addToGroup"; userId: number };
 
 export interface Toast {
   id: number;

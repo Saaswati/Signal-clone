@@ -357,6 +357,7 @@ textarea.input {
 /* ---------- Menu extras: header, submenu chevron, phone bottom sheet ---------- */
 .menuLabel {
   flex: 1;
+  white-space: nowrap;
 }
 .menuChevron {
   opacity: 0.7;
@@ -365,12 +366,13 @@ textarea.input {
 .menuItemActive {
   background: var(--menu-hover);
 }
+/* Signal: a quiet grey caption ("Mute this chat for..."), no rule under it. */
 .menuHeader {
-  padding: 6px 6px 8px;
-  margin-bottom: 4px;
-  border-bottom: 1px solid var(--menu-border);
-  font-size: 14px;
-  font-weight: 600;
+  padding: 5px 8px 4px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-3);
+  white-space: nowrap;
 }
 .submenu {
   z-index: 151;
@@ -467,9 +469,10 @@ textarea.input {
 
 /* ---------- Emoji panel ---------- */
 .emojiPanel {
-  width: 352px;
+  position: relative;
+  width: 296px;
   max-width: calc(100vw - 16px);
-  height: 380px;
+  height: 368px;
   max-height: calc(100dvh - 120px);
   display: flex;
   flex-direction: column;
@@ -480,24 +483,96 @@ textarea.input {
   animation: pop-in 0.12s ease-out;
   overflow: hidden;
 }
+.emojiTop {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 8px 4px;
+}
+.emojiSearch {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 16px;
+  background: var(--bg-input);
+  color: var(--text-2);
+  border: 2px solid transparent;
+}
+.emojiSearch:focus-within {
+  border-color: var(--accent);
+}
+.emojiSearch input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text-1);
+}
+.emojiGear {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--text-1);
+}
+.emojiGear:hover {
+  background: var(--bg-hover);
+}
+.emojiTones {
+  position: absolute;
+  top: 44px;
+  right: 8px;
+  z-index: 2;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 20px;
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-pop);
+}
+.emojiTones button {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 20px;
+}
+.emojiTones button:hover,
+.emojiTones .emojiToneOn {
+  background: var(--bg-hover);
+}
+.emojiScroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 4px 6px;
+}
 .emojiTitle {
-  padding: 12px 14px 6px;
+  padding: 8px 8px 4px;
   font-size: 13px;
   font-weight: 600;
   color: var(--text-2);
 }
+.emojiEmpty {
+  padding: 40px 0;
+  text-align: center;
+  color: var(--text-2);
+  font-size: 14px;
+}
 .emojiGrid {
-  flex: 1;
-  overflow-y: auto;
-  padding: 0 8px 8px;
   display: grid;
   grid-template-columns: repeat(8, 1fr);
-  align-content: start;
-  gap: 2px;
+  gap: 0;
 }
 .emojiGrid button {
-  font-size: 24px;
-  height: 38px;
+  font-size: 25px;
+  height: 34px;
   border-radius: 8px;
 }
 .emojiGrid button:hover {
@@ -505,24 +580,24 @@ textarea.input {
 }
 .emojiTabs {
   display: flex;
-  justify-content: space-around;
-  padding: 6px;
+  justify-content: space-between;
+  padding: 4px 6px;
   border-top: 1px solid var(--border);
 }
 .emojiTabs button {
-  width: 34px;
+  width: 32px;
   height: 30px;
   border-radius: 8px;
-  font-size: 18px;
-  filter: grayscale(1);
-  opacity: 0.7;
+  display: grid;
+  place-items: center;
+  color: var(--text-2);
 }
 .emojiTabs button:hover {
   background: var(--bg-hover);
+  color: var(--text-1);
 }
 .emojiTabs .emojiTabOn {
-  filter: none;
-  opacity: 1;
+  color: var(--text-1);
   background: var(--bg-hover);
 }
 

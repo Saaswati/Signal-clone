@@ -20,11 +20,12 @@ from datetime import timedelta
 
 from fastapi import HTTPException, status
 from sqlalchemy import and_, delete, func, or_, select, update
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session, aliased, selectinload
 
 from ..config import MAX_MESSAGE_LENGTH
 from ..models import (
     Attachment,
+    Block,
     HiddenMessage,
     Conversation,
     ConversationMember,
@@ -51,8 +52,19 @@ def not_expired():
 
 
 def not_hidden(user_id: int):
-    """Exclude messages this user deleted "for me"."""
-    return Message.id.not_in(select(HiddenMessage.message_id).where(HiddenMessage.user_id == user_id))
+    """Exclude messages this user deleted "for me", and everything up to the
+    point where they deleted the whole chat (ConversationMember.cleared_message_id)."""
+    cm = aliased(ConversationMember)
+    cleared = (
+        select(func.coalesce(func.max(cm.cleared_message_id), 0))
+        .where(cm.user_id == user_id, cm.conversation_id == Message.conversation_id)
+        .correlate(Message)
+        .scalar_subquery()
+    )
+    return and_(
+        Message.id.not_in(select(HiddenMessage.message_id).where(HiddenMessage.user_id == user_id)),
+        Message.id > cleared,
+    )
 
 
 EDIT_WINDOW = timedelta(hours=24)  # Signal allows edits for 24 hours
@@ -90,6 +102,18 @@ def compute_statuses(db: Session, message_ids: list[int], viewer: User) -> dict[
     # No recipients (Note to Self, or a group you're alone in): there is no
     # one left to deliver to, so Signal shows these as read straight away.
     result: dict[int, str] = {mid: "read" for mid in message_ids}
+    # ...unless someone else is in the chat but has no receipt: they blocked
+    # the sender, so the message stays at "sent" forever (as in Signal).
+    missing = set(message_ids) - {r[0] for r in rows}
+    if missing:
+        others = (
+            select(func.count(ConversationMember.id))
+            .where(ConversationMember.conversation_id == Message.conversation_id)
+            .correlate(Message)
+            .scalar_subquery()
+        )
+        for mid in db.scalars(select(Message.id).where(Message.id.in_(missing), others > 1)):
+            result[mid] = "sent"
     for mid, total, delivered, read in rows:
         if read == total and viewer.read_receipts_enabled:
             result[mid] = "read"
@@ -190,6 +214,15 @@ def create_message(
         att.message_id = msg.id
 
     recipients = [uid for uid in member_ids(db, conv.id) if uid != sender.id]
+    if conv.type == "direct" and recipients:
+        peer_id = recipients[0]
+        if db.get(Block, (sender.id, peer_id)):
+            raise HTTPException(status.HTTP_403_FORBIDDEN, "Unblock this person to send them a message")
+        if db.get(Block, (peer_id, sender.id)):
+            # Like Signal: the sender isn't told. The message is stored but
+            # hidden from the blocker and never delivered (stays "sent").
+            db.add(HiddenMessage(user_id=peer_id, message_id=msg.id))
+            recipients = []
     db.add_all(MessageReceipt(message_id=msg.id, user_id=uid) for uid in recipients)
 
     conv.last_activity_at = now
@@ -263,6 +296,9 @@ def mark_delivered(db: Session, user: User, message_ids: list[int] | None = None
 
 def mark_read(db: Session, user: User, member: ConversationMember, up_to_id: int) -> list[Event]:
     """Advance the member's read pointer and fill in read receipts."""
+    if member.marked_unread:  # opening the chat clears "Mark as unread"
+        member.marked_unread = False
+        db.commit()
     if up_to_id <= member.last_read_message_id:
         return []
     member.last_read_message_id = up_to_id

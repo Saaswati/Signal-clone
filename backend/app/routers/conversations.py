@@ -1,10 +1,12 @@
 """Conversations (direct + group) and group membership management."""
+from datetime import timezone
+
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import Conversation, ConversationMember, Message, User
+from ..models import Conversation, ConversationMember, Message, User, utcnow
 from ..schemas import (
     AddMembers,
     ConversationOut,
@@ -110,14 +112,46 @@ def update_my_membership(
     me: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Per-user chat settings: mute, pin, archive."""
+    """Per-user chat settings: mute (optionally until a time), pin, archive,
+    mark as unread."""
     member = svc.get_membership(db, conversation_id, me.id)
-    for field, value in body.model_dump(exclude_unset=True).items():
+    fields = body.model_dump(exclude_unset=True)
+    until = fields.pop("muted_until", None)
+    for field, value in fields.items():
         if value is not None:
             setattr(member, field, value)
+    if body.is_muted is not None:
+        # Store naive UTC like every other timestamp; None = muted "Always".
+        if body.is_muted and until is not None:
+            if until.tzinfo is not None:
+                until = until.astimezone(timezone.utc).replace(tzinfo=None)
+            if until <= utcnow():
+                raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Pick a time in the future")
+            member.muted_until = until
+        else:
+            member.muted_until = None
     db.commit()
     background.add_task(manager.send_many, [_changed([me.id], conversation_id)])
     return svc.build_one(db, me, member.conversation)
+
+
+@router.delete("/{conversation_id}/messages", status_code=status.HTTP_204_NO_CONTENT)
+def delete_chat_for_me(
+    conversation_id: int,
+    background: BackgroundTasks,
+    me: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Signal's "Delete" chat: clear the history for me only. The chat leaves
+    my list and comes back, empty above the new message, if someone writes."""
+    member = svc.get_membership(db, conversation_id, me.id)
+    last_id = db.scalar(select(func.max(Message.id)).where(Message.conversation_id == conversation_id)) or 0
+    member.cleared_message_id = max(member.cleared_message_id, last_id, 1)
+    member.last_read_message_id = max(member.last_read_message_id, last_id)
+    member.is_pinned = False
+    member.marked_unread = False
+    db.commit()
+    background.add_task(manager.send_many, [_changed([me.id], conversation_id)])
 
 
 # ---------------------------------------------------------------- members

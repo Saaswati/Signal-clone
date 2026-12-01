@@ -11,6 +11,7 @@ import { SHORTCUTS } from "@/hooks/useKeyboardShortcuts";
 import { openChatWithUser } from "@/lib/actions";
 import { api, ApiError } from "@/lib/api";
 import { prettyPhone } from "@/lib/format";
+import { commonGroups, commonGroupsLine } from "@/lib/people";
 import type { Message, User } from "@/lib/types";
 import { useAuth } from "@/store/auth";
 import { useChat } from "@/store/chat";
@@ -62,6 +63,18 @@ export function ModalHost() {
       return <StoryPrivacy onClose={close} />;
     case "qrCode":
       return <QrCodeModal onClose={close} />;
+    case "nickname":
+      return <Nickname userId={modal.userId} onClose={close} />;
+    case "notifications":
+      return <ChatNotifications conversationId={modal.conversationId} onClose={close} />;
+    case "addToGroup":
+      return <AddToGroup userId={modal.userId} onClose={close} />;
+    case "contactAbout":
+      return <ContactAbout userId={modal.userId} onClose={close} />;
+    case "signalConnection":
+      return <SignalConnection userId={modal.userId} onClose={close} />;
+    case "muteUntil":
+      return <MuteUntil conversationId={modal.conversationId} onClose={close} />;
     case "comingSoon":
       return (
         <Modal title={modal.title} onClose={close} footer={<Button onClick={close} data-autofocus>OK</Button>}>
@@ -96,6 +109,289 @@ function Confirm({ modal, onClose }: { modal: Extract<ModalState, { kind: "confi
       }
     >
       {modal.body}
+    </Modal>
+  );
+}
+
+/** The "About" card Signal opens from the name in a chat's hero: big
+ * avatar, then name, Signal Connection, phone number (only when you have
+ * it in your contacts) and the groups you share. */
+function ContactAbout({ userId, onClose }: { userId: number; onClose: () => void }) {
+  const conversations = useChat((st) => st.conversations);
+  const known = useChat((st) => st.users[userId]);
+  const openModal = useUI((st) => st.openModal);
+  const user = known ?? Object.values(conversations).flatMap((c) => c.members.map((m) => m.user)).find((u) => u.id === userId);
+  if (!user) return null;
+  const name = user.nickname || user.display_name;
+  const groups = commonGroups(conversations, user.id);
+  return (
+    <div className={fieldStyles.overlay} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className={s.about} role="dialog" aria-modal="true" aria-label={`About ${name}`}>
+        <button className={s.aboutClose} onClick={onClose} aria-label="Close" data-autofocus>
+          <Icon name="close" size={18} strokeWidth={2} />
+        </button>
+        <div className={s.aboutAvatar}>
+          <UserAvatar user={user} size={180} />
+        </div>
+        <div className={s.aboutCard}>
+          <div className={s.aboutRow}>
+            <Icon name="user" size={20} />
+            <span>{name}</span>
+          </div>
+          {user.about && (
+            <div className={s.aboutRow}>
+              <Icon name="info" size={20} />
+              <span>{user.about}</span>
+            </div>
+          )}
+          <button className={`${s.aboutRow} ${s.aboutRowLink}`} onClick={() => openModal({ kind: "signalConnection", userId })}>
+            <Icon name="connection" size={20} />
+            <span>Signal Connection</span>
+            <Icon name="chevronRight" size={16} className={s.aboutChevron} />
+          </button>
+          {user.is_contact && user.phone && (
+            <div className={s.aboutRow}>
+              <Icon name="phone" size={20} />
+              <span>{prettyPhone(user.phone)}</span>
+            </div>
+          )}
+          <div className={s.aboutRow}>
+            <Icon name="users" size={20} />
+            <span>{commonGroupsLine(groups)}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Nickname: a private name for a contact, shown only to you. Saved as the
+ * contact's nickname (adding them to your contacts if they weren't). */
+function Nickname({ userId, onClose }: { userId: number; onClose: () => void }) {
+  const user = useChat((st) => st.users[userId]);
+  const refreshAll = useChat((st) => st.refreshConversation);
+  const selectedId = useChat((st) => st.selectedId);
+  const toast = useUI((st) => st.toast);
+  const [first, setFirst] = useState(() => (user?.nickname ?? "").split(" ")[0] ?? "");
+  const [last, setLast] = useState(() => (user?.nickname ?? "").split(" ").slice(1).join(" "));
+  const [busy, setBusy] = useState(false);
+  if (!user) return null;
+  const nickname = `${first.trim()} ${last.trim()}`.trim();
+  const save = async () => {
+    setBusy(true);
+    try {
+      await api.addContact({ phone: user.phone, nickname });
+      if (selectedId) await refreshAll(selectedId);
+      toast(nickname ? "Nickname saved" : "Nickname removed");
+      onClose();
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : "Couldn't save the nickname");
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal
+      title="Nickname"
+      onClose={onClose}
+      width={380}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button onClick={() => void save()} disabled={busy || nickname === (user.nickname ?? "")}>
+            Save
+          </Button>
+        </>
+      }
+    >
+      <div className={s.userCard} style={{ paddingTop: 0 }}>
+        <UserAvatar user={user} size={64} />
+      </div>
+      <p className={s.muted} style={{ margin: "0 0 12px", textAlign: "center" }}>
+        Nicknames are only visible to you.
+      </p>
+      <input className={fieldStyles.input} placeholder="First name" value={first} maxLength={32} onChange={(e) => setFirst(e.target.value)} />
+      <input
+        className={fieldStyles.input}
+        style={{ marginTop: 8 }}
+        placeholder="Last name"
+        value={last}
+        maxLength={31}
+        onChange={(e) => setLast(e.target.value)}
+      />
+    </Modal>
+  );
+}
+
+/** Per-chat notification settings (Signal's "Notifications" page): mute
+ * state with the same choices as the header menu. */
+function ChatNotifications({ conversationId, onClose }: { conversationId: number; onClose: () => void }) {
+  const conv = useChat((st) => st.conversations[conversationId]);
+  const upsert = useChat((st) => st.upsertConversation);
+  const openModal = useUI((st) => st.openModal);
+  const toast = useUI((st) => st.toast);
+  if (!conv) return null;
+  const HOUR = 3600_000;
+  const options: { label: string; ms: number | null | "off" }[] = [
+    { label: "Not muted", ms: "off" },
+    { label: "1 hour", ms: HOUR },
+    { label: "8 hours", ms: 8 * HOUR },
+    { label: "1 day", ms: 24 * HOUR },
+    { label: "1 week", ms: 7 * 24 * HOUR },
+    { label: "Always", ms: null },
+  ];
+  const current = !conv.is_muted ? "Not muted" : conv.muted_until ? null : "Always";
+  const pick = async (ms: number | null | "off") => {
+    try {
+      upsert(
+        await api.updateMembership(
+          conv.id,
+          ms === "off" ? { is_muted: false } : { is_muted: true, muted_until: ms === null ? null : new Date(Date.now() + ms).toISOString() },
+        ),
+      );
+      toast(ms === "off" ? "Notifications unmuted" : "Notifications muted");
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : "Couldn't update notifications");
+    }
+  };
+  return (
+    <Modal title="Notifications" onClose={onClose} width={380} footer={<Button onClick={onClose} data-autofocus>Done</Button>}>
+      <div className={s.muted} style={{ marginBottom: 8 }}>
+        Mute notifications
+        {conv.is_muted && conv.muted_until ? ` · until ${new Date(conv.muted_until).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}` : ""}
+      </div>
+      <div style={{ display: "grid", gap: 2 }}>
+        {options.map((o) => (
+          <button key={o.label} className={s.pickRow} onClick={() => void pick(o.ms)}>
+            <RoundCheck checked={current === o.label} />
+            <span>{o.label}</span>
+          </button>
+        ))}
+        <button
+          className={s.pickRow}
+          onClick={() => {
+            onClose();
+            openModal({ kind: "muteUntil", conversationId: conv.id });
+          }}
+        >
+          <RoundCheck checked={current === null} />
+          <span>Until...</span>
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+/** "Add to a group": the groups you're in that this person isn't. */
+function AddToGroup({ userId, onClose }: { userId: number; onClose: () => void }) {
+  const user = useChat((st) => st.users[userId]);
+  const conversations = useChat((st) => st.conversations);
+  const upsert = useChat((st) => st.upsertConversation);
+  const toast = useUI((st) => st.toast);
+  const [busy, setBusy] = useState(false);
+  const groups = Object.values(conversations)
+    .filter((c) => c.type === "group" && !c.members.some((m) => m.user.id === userId))
+    .sort((a, b) => a.title.localeCompare(b.title));
+  const name = user ? user.nickname || user.display_name : "them";
+  const add = async (groupId: number, title: string) => {
+    setBusy(true);
+    try {
+      upsert(await api.addMembers(groupId, [userId]));
+      toast(`${name} added to "${title}"`);
+      onClose();
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : "Couldn't add to the group");
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal title="Add to a group" onClose={onClose} width={380}>
+      {groups.length === 0 ? (
+        <p className={s.muted} style={{ margin: 0 }}>
+          {name} is already in all of your groups.
+        </p>
+      ) : (
+        <div style={{ display: "grid", gap: 2 }}>
+          {groups.map((g) => (
+            <button key={g.id} className={s.pickRow} disabled={busy} onClick={() => void add(g.id, g.title)}>
+              <ConversationAvatar conv={g} size={36} />
+              <span>{g.title}</span>
+              {g.my_role !== "admin" && <span className={s.muted} style={{ marginLeft: "auto" }}>Admins only</span>}
+            </button>
+          ))}
+        </div>
+      )}
+    </Modal>
+  );
+}
+
+/** Explains what a Signal Connection is (opened from the About card). */
+function SignalConnection({ userId, onClose }: { userId: number; onClose: () => void }) {
+  const user = useChat((st) => st.users[userId]);
+  const name = user ? user.nickname || user.display_name : "This person";
+  return (
+    <Modal title="Signal Connections" onClose={onClose} width={380} footer={<Button onClick={onClose} data-autofocus>OK</Button>}>
+      <p style={{ margin: 0 }}>
+        {user?.is_contact ? `${name} is a Signal Connection.` : `${name} isn't a Signal Connection yet.`} You become
+        connected with someone when you start a chat with them, accept their message request, or save them to your
+        contacts.
+      </p>
+      <p style={{ margin: "10px 0 0", color: "var(--text-2)" }}>
+        Connections can see each other&apos;s profile name and photo, and can add each other to groups.
+      </p>
+    </Modal>
+  );
+}
+
+/** Mute notifications → "Until…": pick the date and time the mute ends. */
+function MuteUntil({ conversationId, onClose }: { conversationId: number; onClose: () => void }) {
+  const upsert = useChat((st) => st.upsertConversation);
+  const toast = useUI((st) => st.toast);
+  // <input type="datetime-local"> wants local time "YYYY-MM-DDTHH:mm".
+  const toLocal = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  const [value, setValue] = useState(() => toLocal(new Date(Date.now() + 3600_000)));
+  const [error, setError] = useState("");
+  const save = async () => {
+    const until = new Date(value);
+    if (Number.isNaN(until.getTime()) || until.getTime() <= Date.now()) {
+      setError("Pick a time in the future");
+      return;
+    }
+    try {
+      upsert(await api.updateMembership(conversationId, { is_muted: true, muted_until: until.toISOString() }));
+      toast("Notifications muted");
+      onClose();
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : "Couldn't mute this chat");
+    }
+  };
+  return (
+    <Modal
+      title="Mute notifications until"
+      onClose={onClose}
+      width={380}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button onClick={() => void save()}>Mute</Button>
+        </>
+      }
+    >
+      <input
+        type="datetime-local"
+        className={fieldStyles.input}
+        value={value}
+        min={toLocal(new Date())}
+        onChange={(e) => {
+          setValue(e.target.value);
+          setError("");
+        }}
+        data-autofocus
+      />
+      {error && <p className={fieldStyles.error}>{error}</p>}
     </Modal>
   );
 }

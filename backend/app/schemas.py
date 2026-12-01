@@ -170,8 +170,12 @@ class ConversationOut(BaseModel):
     my_role: Literal["admin", "member"]
     disappearing_seconds: int
     is_muted: bool
+    muted_until: UTCDateTime | None = None
     is_pinned: bool
     is_archived: bool
+    marked_unread: bool = False
+    # 1:1 chats: I have blocked the other person.
+    is_blocked: bool = False
     unread_count: int
     last_read_message_id: int
     last_message: MessageOut | None
@@ -199,6 +203,9 @@ class ConversationUpdate(BaseModel):
 
 class MembershipUpdate(BaseModel):
     is_muted: bool | None = None
+    # With is_muted=true: when the mute ends. Omitted/null = muted "Always".
+    muted_until: datetime | None = None
+    marked_unread: bool | None = None
     is_pinned: bool | None = None
     is_archived: bool | None = None
 

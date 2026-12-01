@@ -27,7 +27,7 @@ export function ChatList({ archived }: { archived: boolean }) {
 
   const all = useMemo(() => sortConversations(Object.values(conversations)), [conversations]);
   const archivedCount = all.filter((c) => c.is_archived).length;
-  const visible = all.filter((c) => c.is_archived === archived && (!unreadOnly || c.unread_count > 0 || c.id === selectedId));
+  const visible = all.filter((c) => c.is_archived === archived && (!unreadOnly || c.unread_count > 0 || c.marked_unread || c.id === selectedId));
 
   const onSelect = useCallback((id: number) => openConversation(id), []);
 

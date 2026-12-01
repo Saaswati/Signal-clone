@@ -4,11 +4,11 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Query, UploadFile, status
 from fastapi.responses import JSONResponse
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import Message, User
+from ..models import Block, Conversation, ConversationMember, Message, User
 from ..schemas import UpdateMe, UserMe, UserPublic
 from ..services.conversations import list_for_user, related_user_ids
 from ..services.messages import not_hidden
@@ -155,3 +155,41 @@ def export_chat_history(me: User = Depends(get_current_user), db: Session = Depe
     return JSONResponse(
         payload, headers={"Content-Disposition": 'attachment; filename="signal-chat-export.json"'}
     )
+
+
+# ---------------------------------------------------------------- blocking
+@router.put("/{user_id}/block", status_code=status.HTTP_204_NO_CONTENT)
+def block_user(
+    user_id: int, background: BackgroundTasks, me: User = Depends(get_current_user), db: Session = Depends(get_db)
+):
+    """Block someone: you stop receiving their messages and can't message them."""
+    if user_id == me.id:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "You can't block yourself")
+    if db.get(User, user_id) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "User not found")
+    if not db.get(Block, (me.id, user_id)):
+        db.add(Block(blocker_id=me.id, blocked_id=user_id))
+        db.commit()
+    _notify_direct_changed(background, db, me.id, user_id)
+
+
+@router.delete("/{user_id}/block", status_code=status.HTTP_204_NO_CONTENT)
+def unblock_user(
+    user_id: int, background: BackgroundTasks, me: User = Depends(get_current_user), db: Session = Depends(get_db)
+):
+    db.execute(delete(Block).where(Block.blocker_id == me.id, Block.blocked_id == user_id))
+    db.commit()
+    _notify_direct_changed(background, db, me.id, user_id)
+
+
+def _notify_direct_changed(background: BackgroundTasks, db: Session, me_id: int, other_id: int) -> None:
+    """Tell my other tabs the 1:1 chat with this person changed (blocked flag)."""
+    mine = select(ConversationMember.conversation_id).where(ConversationMember.user_id == me_id)
+    theirs = select(ConversationMember.conversation_id).where(ConversationMember.user_id == other_id)
+    conv_id = db.scalar(
+        select(Conversation.id).where(Conversation.type == "direct", Conversation.id.in_(mine), Conversation.id.in_(theirs))
+    )
+    if conv_id:
+        background.add_task(
+            manager.send_many, [([me_id], {"type": "conversation.changed", "conversation_id": conv_id})]
+        )

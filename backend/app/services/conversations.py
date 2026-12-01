@@ -4,7 +4,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
-from ..models import Contact, Conversation, ConversationMember, Message, User
+from ..models import Block, Contact, Conversation, ConversationMember, Message, User, utcnow
 from ..schemas import ConversationOut, GroupCreate, MemberOut
 from .messages import MESSAGE_LOAD_OPTIONS, compute_statuses, create_system_message, not_expired, not_hidden
 from .serializers import ContactMap, load_contact_map, message_out, user_public
@@ -151,6 +151,8 @@ def build_conversations(db: Session, viewer: User, convs: list[Conversation]) ->
         db, [m.id for m in last_msgs.values() if m.sender_id == viewer.id], viewer
     )
 
+    now = utcnow()
+    blocked = set(db.scalars(select(Block.blocked_id).where(Block.blocker_id == viewer.id)))
     out: list[ConversationOut] = []
     for conv in convs:
         mine = my_rows.get(conv.id)
@@ -159,6 +161,8 @@ def build_conversations(db: Session, viewer: User, convs: list[Conversation]) ->
         title, peer = _title_for(conv, viewer.id, contacts)
         last = last_msgs.get(conv.id)
         is_self = conv.type == "direct" and len(conv.members) == 1
+        # A timed mute ends by itself once muted_until has passed.
+        muted = mine.is_muted and (mine.muted_until is None or mine.muted_until > now)
         out.append(
             ConversationOut(
                 id=conv.id,
@@ -175,9 +179,12 @@ def build_conversations(db: Session, viewer: User, convs: list[Conversation]) ->
                 ],
                 my_role=mine.role,
                 disappearing_seconds=conv.disappearing_seconds,
-                is_muted=mine.is_muted,
+                is_muted=muted,
+                muted_until=mine.muted_until if muted else None,
                 is_pinned=mine.is_pinned,
                 is_archived=mine.is_archived,
+                marked_unread=mine.marked_unread,
+                is_blocked=bool(peer and peer.id in blocked),
                 unread_count=unread.get(conv.id, 0),
                 last_read_message_id=mine.last_read_message_id,
                 last_message=message_out(last, viewer.id, statuses.get(last.id)) if last else None,
@@ -200,6 +207,14 @@ def list_for_user(db: Session, viewer: User) -> list[ConversationOut]:
     # A 1:1 chat someone opened with me but never wrote in stays hidden,
     # like Signal: it only appears once the first message arrives.
     hidden = {c.id for c in convs if c.type == "direct" and c.created_by_id != viewer.id}
+    # A chat I deleted stays out of the list until a new message arrives.
+    hidden |= set(
+        db.scalars(
+            select(ConversationMember.conversation_id).where(
+                ConversationMember.user_id == viewer.id, ConversationMember.cleared_message_id > 0
+            )
+        )
+    )
     return [
         c
         for c in build_conversations(db, viewer, convs)
