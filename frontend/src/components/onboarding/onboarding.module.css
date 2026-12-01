@@ -5,6 +5,15 @@
   flex-direction: column;
   align-items: center;
   background: var(--bg-app);
+  /* Like Signal: the onboarding text isn't selectable, so clicks never drop
+     a text cursor into it. Inputs stay editable (rule below). */
+  user-select: none;
+  -webkit-user-select: none;
+}
+.page input,
+.page textarea {
+  user-select: text;
+  -webkit-user-select: text;
 }
 .inner {
   width: 100%;
