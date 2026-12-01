@@ -210,6 +210,9 @@ export function Composer({ conv }: { conv: Conversation }) {
       )}
       <div className={s.composerInner}>
         <div className={s.composerRow}>
+          <button className={s.composerBtn} onClick={() => setEmojiOpen((v) => !v)} aria-label="Emoji" title="Emoji">
+            <Icon name="smile" size={22} strokeWidth={1.6} />
+          </button>
           <div className={s.inputBox}>
             {replyTo && (
               <div className={s.replyBox}>
@@ -241,15 +244,12 @@ export function Composer({ conv }: { conv: Conversation }) {
               </div>
             )}
             <div className={s.inputLine}>
-              <button className={s.composerBtn} onClick={() => setEmojiOpen((v) => !v)} aria-label="Emoji" title="Emoji">
-                <Icon name="smile" size={20} />
-              </button>
               <textarea
                 ref={textRef}
                 className={s.textarea}
                 rows={1}
                 spellCheck={spellCheck}
-                placeholder={conv.is_note_to_self ? "Note to self" : "Message"}
+                placeholder="Message"
                 value={draft}
                 maxLength={4000}
                 onChange={(e) => {
@@ -267,36 +267,35 @@ export function Composer({ conv }: { conv: Conversation }) {
                 }}
                 aria-label="Message"
               />
-              <button className={s.composerBtn} onClick={() => fileRef.current?.click()} aria-label="Attach file" title="Attach file">
-                <Icon name="attach" size={20} />
-              </button>
-              <input
-                ref={fileRef}
-                type="file"
-                multiple
-                hidden
-                onChange={(e) => {
-                  if (e.target.files) addFiles(e.target.files);
-                  e.target.value = "";
-                }}
-              />
             </div>
           </div>
           {canSend ? (
             <button className={s.sendBtn} onClick={send} aria-label="Send message" title="Send">
-              <Icon name="send" size={20} strokeWidth={2.2} />
+              <Icon name="send" size={18} strokeWidth={2.2} />
             </button>
           ) : (
             <button
               className={s.composerBtn}
-              style={{ width: 40, height: 40 }}
               onClick={() => toast("Voice messages are coming soon")}
               aria-label="Record voice message"
               title="Voice message"
             >
-              <Icon name="mic" size={22} />
+              <Icon name="mic" size={22} strokeWidth={1.6} />
             </button>
           )}
+          <button className={s.composerBtn} onClick={() => fileRef.current?.click()} aria-label="Attach file" title="Attach file">
+            <Icon name="plus" size={22} strokeWidth={1.6} />
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            multiple
+            hidden
+            onChange={(e) => {
+              if (e.target.files) addFiles(e.target.files);
+              e.target.value = "";
+            }}
+          />
         </div>
       </div>
     </div>

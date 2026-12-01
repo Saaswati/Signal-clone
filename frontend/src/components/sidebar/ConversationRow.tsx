@@ -38,11 +38,6 @@ function ConversationRowImpl({ conv, selected, onSelect }: Props) {
     const showSender = conv.type === "group" && m.kind === "text" && m.sender_id !== meId;
     preview = (
       <>
-        {mine && m.status && (
-          <span className={s.statusWrap}>
-            <StatusIcon status={m.status} />
-          </span>
-        )}
         {showSender && <span className={s.previewSender}>{firstName(nameOf(m.sender_id, meId, users))}: </span>}
         <span className={m.deleted ? s.previewDeleted : undefined}>{text}</span>
       </>
@@ -63,6 +58,7 @@ function ConversationRowImpl({ conv, selected, onSelect }: Props) {
         <div className={s.rowTop}>
           <span className={s.rowName}>
             <span>{conv.title}</span>
+            {conv.is_note_to_self && <Icon name="verified" size={16} style={{ color: "var(--accent)", flexShrink: 0 }} />}
             {conv.is_muted && <Icon name="bellOff" size={14} className={s.rowMuted} />}
           </span>
           {m && <span className={`${s.rowTime} ${unread ? s.rowTimeUnread : ""}`}>{listTime(m.created_at, now)}</span>}
@@ -70,6 +66,12 @@ function ConversationRowImpl({ conv, selected, onSelect }: Props) {
         <div className={s.rowBottom}>
           <span className={`${s.rowPreview} ${unread ? s.rowPreviewUnread : ""}`}>{preview}</span>
           {conv.is_pinned && !unread && <Icon name="pin" size={14} className={s.pinIcon} />}
+          {/* Signal shows the delivery status on the right, under the time */}
+          {!unread && mine && m?.status && !typers.length && (
+            <span className={s.statusWrap}>
+              <StatusIcon status={m.status} size={13} />
+            </span>
+          )}
           {unread && (
             <span className={`${s.unreadBadge} ${conv.is_muted ? s.unreadBadgeMuted : ""}`}>
               {conv.unread_count > 99 ? "99+" : conv.unread_count}

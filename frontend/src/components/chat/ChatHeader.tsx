@@ -27,6 +27,8 @@ export function ChatHeader({ conv }: { conv: Conversation }) {
   if (conv.type === "group") {
     const others = conv.members.filter((m) => m.user.id !== meId).map((m) => firstName(m.user.nickname || m.user.display_name));
     subtitle = conv.members.length > 6 ? `${conv.members.length} members` : ["You", ...others].join(", ");
+  } else if (conv.is_note_to_self) {
+    subtitle = "Official chat";
   } else if (conv.peer && presence) {
     subtitle = presence.is_online ? "Online" : lastSeen(presence.last_seen_at, now);
   }
@@ -73,6 +75,7 @@ export function ChatHeader({ conv }: { conv: Conversation }) {
         <span className={s.headerText}>
           <span className={s.headerTitle}>
             {conv.title}
+            {conv.is_note_to_self && <Icon name="verified" size={16} style={{ color: "var(--accent)" }} />}
             {conv.disappearing_seconds > 0 && (
               <span className={s.timerBadge} title="Disappearing messages">
                 <Icon name="timer" size={14} />
@@ -90,7 +93,16 @@ export function ChatHeader({ conv }: { conv: Conversation }) {
           <IconButton icon="phone" label="Voice call" onClick={() => calls("Voice")} />
         </div>
       )}
-      <IconButton icon="more" label="More options" onClick={menu.open} />
+      <IconButton
+        icon="search"
+        label="Search"
+        size={22}
+        onClick={() => {
+          useUI.getState().setSearchQuery("");
+          window.dispatchEvent(new CustomEvent("signal:focus-search"));
+        }}
+      />
+      <IconButton icon="more" label="More options" size={22} onClick={menu.open} />
       {menu.anchor && <Menu anchor={menu.anchor} onClose={menu.close} items={items} />}
     </header>
   );

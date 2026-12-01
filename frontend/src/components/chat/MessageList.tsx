@@ -238,30 +238,39 @@ export function MessageList({ conv, readPointerAtOpen }: { conv: Conversation; r
   );
 }
 
-/** Top-of-chat profile block (Signal's "conversation hero"). */
+/** Top-of-chat card (Signal's "conversation hero"): avatar overlapping a
+ * rounded bordered card, name, and context about the chat. */
 function Hero({ conv }: { conv: Conversation }) {
-  const meId = useAuth((st) => st.me!.id);
+  let chip: React.ReactNode = null;
   let sub = "";
-  if (conv.type === "group") sub = `Group · ${conv.members.length} member${conv.members.length === 1 ? "" : "s"}`;
-  else if (conv.peer) sub = conv.peer.username ? `@${conv.peer.username}` : prettyPhone(conv.peer.phone);
-  const about = conv.type === "group" ? conv.description : conv.peer?.about;
-  const notice = conv.is_note_to_self
-    ? "You can add notes for yourself in this chat. Your notes are synced to your linked devices."
-    : conv.type === "group"
-      ? `Members of this group can see your name and photo. ${conv.my_role === "admin" ? "You are an admin." : ""}`
-      : conv.peer && !conv.peer.is_contact && conv.peer.id !== meId
-        ? "This person isn't in your contacts. Review requests carefully before sharing personal information."
-        : "Messages in this chat are end-to-end encrypted (simulated in this demo).";
+  let about = "";
+  if (conv.is_note_to_self) {
+    chip = (
+      <span className={s.heroChip}>
+        <Icon name="checkCircle" size={16} strokeWidth={1.8} />
+        Official chat
+      </span>
+    );
+    about = "You can add notes for yourself in this chat. If your account has any linked devices, new notes will be synced.";
+  } else if (conv.type === "group") {
+    sub = `${conv.members.length} member${conv.members.length === 1 ? "" : "s"}`;
+    about = conv.description;
+  } else if (conv.peer) {
+    sub = conv.peer.username ? `@${conv.peer.username}` : prettyPhone(conv.peer.phone);
+    about = conv.peer.about;
+  }
   return (
     <div className={s.hero}>
-      <ConversationAvatar conv={conv} size={80} />
-      <div className={s.heroName}>{conv.title}</div>
+      <span className={s.heroAvatar}>
+        <ConversationAvatar conv={conv} size={72} />
+      </span>
+      <div className={s.heroName}>
+        <span>{conv.title}</span>
+        {conv.is_note_to_self && <Icon name="verified" size={20} className={s.verified} />}
+      </div>
+      {chip}
       {sub && <div className={s.heroSub}>{sub}</div>}
       {about && <div className={s.heroAbout}>{about}</div>}
-      <div className={s.heroNotice}>
-        <Icon name={conv.is_note_to_self ? "note" : "lock"} size={14} />
-        <span>{notice}</span>
-      </div>
     </div>
   );
 }

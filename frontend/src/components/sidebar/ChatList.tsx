@@ -78,7 +78,7 @@ export function ChatList({ archived }: { archived: boolean }) {
             <Icon name="search" size={18} strokeWidth={1.7} />
             <input
               ref={searchRef}
-              placeholder="Search"
+              placeholder={unreadOnly ? "Search unread chats" : "Search"}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               aria-label="Search chats, contacts and messages"
@@ -101,14 +101,7 @@ export function ChatList({ archived }: { archived: boolean }) {
         </div>
       )}
 
-      {unreadOnly && !query && !archived && (
-        <div className={s.filterNote}>
-          Filtered by unread
-          <button className={s.clearBtn} onClick={toggleUnread} aria-label="Clear filter">
-            <Icon name="close" size={14} />
-          </button>
-        </div>
-      )}
+      {unreadOnly && !query && !archived && <div className={s.filterLabel}>Filtered by unread</div>}
 
       {query.trim() && !archived ? (
         <SearchResults query={query.trim()} />
@@ -124,12 +117,18 @@ export function ChatList({ archived }: { archived: boolean }) {
               <Spinner />
             </div>
           )}
-          {loaded && visible.length === 0 && (unreadOnly || archived) && (
-            <div className={s.emptyList}>{unreadOnly ? "No unread chats" : "No archived chats"}</div>
-          )}
+          {loaded && visible.length === 0 && archived && <div className={s.emptyList}>No archived chats</div>}
+          {loaded && visible.length === 0 && unreadOnly && <div className={s.emptyList}>No unread chats</div>}
           {visible.map((c) => (
             <ConversationRow key={c.id} conv={c} selected={c.id === selectedId} onSelect={onSelect} />
           ))}
+          {unreadOnly && (
+            <div className={s.clearFilterWrap}>
+              <button className={s.clearFilter} onClick={toggleUnread}>
+                Clear filter
+              </button>
+            </div>
+          )}
           {!archived && archivedCount > 0 && !unreadOnly && (
             <button className={`${s.row} ${s.archivedRow}`} onClick={() => setSidebar("archived")}>
               Archived chats ({archivedCount})

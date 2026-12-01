@@ -42,6 +42,11 @@
   --danger-bg: #fbe3df;
   --online: #27ae60;
 
+  --hero-border: #dedede;
+  --chip-official-bg: #e3e5fd;
+  --chip-official-fg: #3a40b8;
+  --bg-composer: #ececec;
+  --composer-focus: #3d6ae5;
   --toggle-off: #dedede;
   --toggle-off-border: #cfcfcf;
   --knob: #ffffff;
@@ -99,6 +104,10 @@
   --danger: #ec5946;
   --danger-bg: #3b2927;
 
+  --hero-border: #353535;
+  --chip-official-bg: #2d306f;
+  --chip-official-fg: #c3c5fa;
+  --bg-composer: #323232;
   --toggle-off: #313131;
   --toggle-off-border: #494949;
   --knob: #eaeaea;

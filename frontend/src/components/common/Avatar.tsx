@@ -30,7 +30,7 @@ export function Avatar({ name, color, url, size = 48, kind = "user", online }: P
       ) : kind === "group" ? (
         <Icon name="users" size={Math.round(size * 0.52)} />
       ) : kind === "note" ? (
-        <Icon name="note" size={Math.round(size * 0.5)} />
+        <Icon name="note" size={Math.round(size * 0.66)} strokeWidth={1.7} />
       ) : text ? (
         text
       ) : (

@@ -78,12 +78,16 @@ def compute_statuses(db: Session, message_ids: list[int], viewer: User) -> dict[
         .where(MessageReceipt.message_id.in_(message_ids))
         .group_by(MessageReceipt.message_id)
     ).all()
-    result: dict[int, str] = {mid: "sent" for mid in message_ids}
+    # No recipients (Note to Self, or a group you're alone in): there is no
+    # one left to deliver to, so Signal shows these as read straight away.
+    result: dict[int, str] = {mid: "read" for mid in message_ids}
     for mid, total, delivered, read in rows:
         if read == total and viewer.read_receipts_enabled:
             result[mid] = "read"
         elif delivered == total:
             result[mid] = "delivered"
+        else:
+            result[mid] = "sent"
     return result
 
 

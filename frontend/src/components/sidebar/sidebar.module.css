@@ -119,6 +119,31 @@
 .filterBtnOn:hover {
   background: var(--accent);
   color: #fff;
+  border-radius: 50%;
+}
+.filterLabel {
+  padding: 14px 28px 8px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.clearFilterWrap {
+  display: flex;
+  justify-content: center;
+  padding: 22px 0 8px;
+}
+.clearFilter {
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 15px;
+  background: var(--bg-pill-strong, #3f3f3f);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+}
+.clearFilter:hover {
+  filter: brightness(1.15);
 }
 .filterNote {
   margin: 0 12px 6px;
@@ -323,9 +348,11 @@
 }
 .statusWrap {
   display: inline-flex;
-  margin-right: 4px;
-  vertical-align: -1px;
-  color: var(--text-3);
+  flex-shrink: 0;
+  align-self: flex-start;
+  margin-top: 2px;
+  color: var(--text-2);
+  --status-check: var(--bg-sidebar);
 }
 .unreadBadge {
   flex-shrink: 0;
