@@ -17,14 +17,14 @@ import s from "./onboarding.module.css";
 type Step = "welcome" | "phone" | "code" | "profile";
 
 const COUNTRIES = [
-  { name: "India", code: "+91" },
-  { name: "United States", code: "+1" },
-  { name: "United Kingdom", code: "+44" },
-  { name: "Canada", code: "+1" },
-  { name: "Germany", code: "+49" },
-  { name: "Singapore", code: "+65" },
-  { name: "Australia", code: "+61" },
-  { name: "UAE", code: "+971" },
+  { name: "India", short: "IN", code: "+91" },
+  { name: "United States", short: "US", code: "+1" },
+  { name: "United Kingdom", short: "UK", code: "+44" },
+  { name: "Canada", short: "CA", code: "+1" },
+  { name: "Germany", short: "DE", code: "+49" },
+  { name: "Singapore", short: "SG", code: "+65" },
+  { name: "Australia", short: "AU", code: "+61" },
+  { name: "UAE", short: "AE", code: "+971" },
 ];
 
 const DEMO_ACCOUNTS = [
@@ -99,6 +99,11 @@ function PhoneStep({
 }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [region, setRegion] = useState("India");
+  const selected =
+    COUNTRIES.find((c) => c.name === region && c.code === value.country) ??
+    COUNTRIES.find((c) => c.code === value.country) ??
+    COUNTRIES[0];
   const digits = value.number.replace(/\D/g, "");
 
   const submit = async (e?: React.FormEvent) => {
@@ -121,18 +126,28 @@ function PhoneStep({
       <h1 className={s.title}>Phone number</h1>
       <p className={s.subtitle}>Enter your phone number to get started.</p>
       <div className={s.phoneRow}>
-        <select
-          className={s.country}
-          value={value.country}
-          onChange={(e) => onChange({ ...value, country: e.target.value })}
-          aria-label="Country code"
-        >
-          {COUNTRIES.map((c) => (
-            <option key={c.name} value={c.code}>
-              {c.code} {c.name}
-            </option>
-          ))}
-        </select>
+               <label className={s.country}>
+          <span className={s.countryFace} aria-hidden="true">
+                 {selected.short} {selected.code}
+            <Icon name="chevronDown" size={16} />
+          </span>
+          <select
+            className={s.countrySelect}
+            value={selected.name}
+            onChange={(e) => {
+              const c = COUNTRIES.find((x) => x.name === e.target.value)!;
+              setRegion(c.name);
+              onChange({ ...value, country: c.code });
+            }}
+            aria-label={`Country: ${selected.name} ${selected.code}`}
+          >
+            {COUNTRIES.map((c) => (
+              <option key={c.name} value={c.name}>
+                {c.name} {c.code}
+              </option>
+            ))}
+          </select>
+        </label>
         <input
           className={s.phoneInput}
           inputMode="tel"
