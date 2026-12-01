@@ -2,25 +2,19 @@
 /**
  * Calls tab, laid out like Signal Desktop: header (New Call, More actions),
  * search + "Filter by missed", and the New Call contact picker. Calling
- * itself is a placeholder (the assignment allows calls to be mocked), but
- * everything around it — search, filter, picker — works.
+ * itself isn't built (the assignment allows mocking it): the call buttons
+ * show a not-allowed cursor. Everything around them — search, filter,
+ * picker — works.
  */
 import { useEffect, useMemo, useState } from "react";
 import { UserAvatar } from "@/components/common/Avatar";
-import { Menu, Spinner, useMenu } from "@/components/common/Controls";
+import { Menu, Spinner, soonProps, useMenu } from "@/components/common/Controls";
 import { Icon } from "@/components/common/Icon";
 import { api } from "@/lib/api";
 import type { User } from "@/lib/types";
 import { useUI } from "@/store/ui";
 import { SearchBox } from "./SearchBox";
 import s from "./sidebar.module.css";
-
-const callsSoon = () =>
-  useUI.getState().openModal({
-    kind: "comingSoon",
-    title: "Calls",
-    description: "Voice and video calls aren't available in this clone yet. Messaging is fully real-time.",
-  });
 
 export function CallsSidebar() {
   const [view, setView] = useState<"list" | "newCall">("list");
@@ -149,10 +143,10 @@ function NewCallPanel({ onBack }: { onBack: () => void }) {
                 <span className={s.rowName}>
                   <span>{u.nickname || u.display_name}</span>
                 </span>
-                <button className={s.callBtn} onClick={callsSoon} aria-label={`Voice call ${u.display_name}`} data-tip="Start a voice call">
+                <button className={s.callBtn} aria-label={`Voice call ${u.display_name}`} {...soonProps}>
                   <Icon name="phone" size={20} strokeWidth={1.6} />
                 </button>
-                <button className={s.callBtn} onClick={callsSoon} aria-label={`Video call ${u.display_name}`} data-tip="Start a video call">
+                <button className={s.callBtn} aria-label={`Video call ${u.display_name}`} {...soonProps}>
                   <Icon name="video" size={22} strokeWidth={1.6} />
                 </button>
               </div>

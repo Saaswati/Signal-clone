@@ -4,7 +4,9 @@ A functional clone of the Signal messenger: phone-number onboarding, a conversat
 
 | | |
 |---|---|
-| **Live demo** | `<your-vercel-url>` (frontend) · `<your-render-url>/docs` (API docs) |
+| **Live demo** | **https://signal-clone-seven-gilt.vercel.app** |
+| **API** | https://signal-clone-f7mr.onrender.com · interactive docs at [/docs](https://signal-clone-f7mr.onrender.com/docs) |
+| **Note** | The API runs on Render's free plan and sleeps after 15 min idle, so the first request can take ~50 s. Demo data reloads automatically on restart |
 | **Demo login** | any seeded number below, OTP **`123456`** |
 
 | Demo account | Phone | Good for |

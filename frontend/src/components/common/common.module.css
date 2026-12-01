@@ -548,3 +548,10 @@ textarea.input {
     height: min(340px, 50dvh);
   }
 }
+
+/* Placeholder menu entries (feature not built yet) */
+.menuItemSoon,
+.menuItemSoon:hover {
+  opacity: 0.45;
+  background: none;
+}

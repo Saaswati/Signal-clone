@@ -245,3 +245,10 @@ a {
     transform: rotate(360deg);
   }
 }
+
+/* Controls for features this clone doesn't build yet (calls, stories,
+   folders…): a not-allowed cursor instead of a "coming soon" popup. */
+[data-soon],
+[data-soon] * {
+  cursor: not-allowed !important;
+}

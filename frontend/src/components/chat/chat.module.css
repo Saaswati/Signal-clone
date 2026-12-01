@@ -326,14 +326,16 @@
 }
 .metaOverlay {
   position: absolute;
-  right: 8px;
-  bottom: 6px;
+  z-index: 1;
+  top: auto; /* .meta sets top: 2px; with bottom also set the badge would stretch */
+  right: 10px;
+  bottom: 7px;
   float: none;
   margin: 0;
-  padding: 2px 6px;
-  border-radius: 10px;
-  background: rgba(0, 0, 0, 0.45);
+  padding: 0;
+  background: none;
   color: #fff;
+  text-shadow: 0 0 4px rgba(0, 0, 0, 0.55);
   --status-bg: transparent;
   --status-check: #000;
 }
@@ -372,6 +374,12 @@
 }
 
 /* ---------- Attachments ---------- */
+/* Photos: Signal shows them at a fixed width (252px) with the bubble
+   wrapped around them; any caption wraps inside that width. */
+.bubbleMedia {
+  width: 252px;
+  max-width: 100%;
+}
 .imageWrap {
   position: relative;
   margin: -7px -12px 6px;
@@ -383,13 +391,24 @@
 .imageOnly {
   margin-bottom: -7px;
 }
+/* Faint fade behind the time + ticks so they stay readable on light photos */
+.imageOnly::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 44px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.32), transparent);
+  pointer-events: none;
+}
 .image {
   display: block;
-  max-width: 100%;
-  max-height: 360px;
-  min-width: 160px;
-  object-fit: cover;
   width: 100%;
+  height: auto;
+  max-height: 300px;
+  min-height: 80px;
+  object-fit: cover;
 }
 .file {
   display: flex;

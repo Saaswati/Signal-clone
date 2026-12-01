@@ -15,14 +15,33 @@ export function Button({
   return <button className={[s.btn, s[variant], block && s.block, className].filter(Boolean).join(" ")} {...rest} />;
 }
 
+/** Props for a control whose feature isn't built yet: the not-allowed
+ * cursor says so, there's no tooltip, and clicking does nothing. */
+export const soonProps = { "aria-disabled": true, "data-soon": "" } as const;
+
 export function IconButton({
   icon,
   label,
   size = 20,
   pressed,
   className,
+  soon,
   ...rest
-}: ButtonHTMLAttributes<HTMLButtonElement> & { icon: IconName; label: string; size?: number; pressed?: boolean }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  icon: IconName;
+  label: string;
+  size?: number;
+  pressed?: boolean;
+  /** Not built yet: shows a not-allowed cursor, no tooltip, does nothing. */
+  soon?: boolean;
+}) {
+  if (soon) {
+    return (
+      <button className={[s.iconBtn, className].filter(Boolean).join(" ")} aria-label={label} {...soonProps}>
+        <Icon name={icon} size={size} />
+      </button>
+    );
+  }
   return (
     <button
       className={[s.iconBtn, className].filter(Boolean).join(" ")}
@@ -92,6 +111,8 @@ export interface MenuItem {
   header?: boolean;
   /** Opens a nested menu to the side (desktop) or inline (phones). */
   submenu?: MenuItem[];
+  /** Not built yet: shown faded with a not-allowed cursor; does nothing. */
+  soon?: boolean;
 }
 
 /** Popover menu positioned next to an anchor rect, kept inside the viewport.
@@ -177,6 +198,11 @@ function MenuItems({
         ) : it.header ? (
           <div key={i} className={s.menuHeader}>
             {it.label}
+          </div>
+        ) : it.soon ? (
+          <div key={i} role="menuitem" className={`${s.menuItem} ${s.menuItemSoon}`} {...soonProps}>
+            {it.icon && <Icon name={it.icon} size={18} />}
+            <span className={s.menuLabel}>{it.label}</span>
           </div>
         ) : (
           <button

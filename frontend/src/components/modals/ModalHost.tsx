@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
 import { Avatar, ConversationAvatar, UserAvatar } from "@/components/common/Avatar";
-import { Button, RoundCheck, fieldStyles } from "@/components/common/Controls";
+import { Button, RoundCheck, fieldStyles, soonProps } from "@/components/common/Controls";
 import { Icon } from "@/components/common/Icon";
 import { Modal } from "@/components/common/Modal";
 import { StatusIcon } from "@/components/chat/MessageStatus";
@@ -583,7 +583,6 @@ function StoryPrivacy({ onClose }: { onClose: () => void }) {
   const me = useAuth((st) => st.me!);
   const viewReceipts = usePrefs((st) => st.storyViewReceipts);
   const setPrefs = usePrefs((st) => st.set);
-  const openModal = useUI((st) => st.openModal);
   const setNav = useUI((st) => st.setNav);
   const toast = useUI((st) => st.toast);
   const [viewers, setViewers] = useState<number | null>(null);
@@ -592,8 +591,6 @@ function StoryPrivacy({ onClose }: { onClose: () => void }) {
     api.contacts().then((c) => setViewers(c.length)).catch(() => setViewers(0));
   }, []);
 
-  const soon = () => openModal({ kind: "comingSoon", title: "Custom stories", description: "Choosing specific viewers for a story is coming soon." });
-
   return (
     <Modal title="Story privacy" onClose={onClose} width={420}>
       <p className={s.storyText}>
@@ -601,13 +598,13 @@ function StoryPrivacy({ onClose }: { onClose: () => void }) {
         viewers or groups.
       </p>
       <h3 className={s.storyHeading}>My Stories</h3>
-      <button className={s.storyRow} onClick={soon}>
+      <button className={s.storyRow} {...soonProps}>
         <span className={s.storyPlus}>
           <Icon name="plus" size={20} />
         </span>
         <span className={s.storyRowTitle}>New Story</span>
       </button>
-      <button className={s.storyRow} onClick={soon}>
+      <button className={s.storyRow} {...soonProps}>
         <Avatar name={me.display_name} color={me.avatar_color} url={me.avatar_url} size={32} />
         <span>
           <span className={s.storyRowTitle}>My Story</span>

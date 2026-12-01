@@ -5,6 +5,7 @@
  * emoji panel, typed-emoticon conversion and typing events.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { soonProps } from "@/components/common/Controls";
 import { EmojiPanel } from "@/components/common/EmojiPanel";
 import { Icon } from "@/components/common/Icon";
 import { api, ApiError } from "@/lib/api";
@@ -353,12 +354,7 @@ export function Composer({ conv }: { conv: Conversation }) {
               <Icon name={editing ? "check" : "send"} size={18} strokeWidth={2.2} />
             </button>
           ) : (
-            <button
-              className={s.composerBtn}
-              onClick={() => toast("Voice messages are coming soon")}
-              aria-label="Record voice message"
-              data-tip="Voice message"
-            >
+            <button className={s.composerBtn} aria-label="Record voice message" {...soonProps}>
               <Icon name="mic" size={22} strokeWidth={1.6} />
             </button>
           )}

@@ -18,7 +18,6 @@ export function ChatHeader({ conv }: { conv: Conversation }) {
   const upsert = useChat((st) => st.upsertConversation);
   const detailsOpen = useUI((st) => st.detailsOpen);
   const setDetailsOpen = useUI((st) => st.setDetailsOpen);
-  const openModal = useUI((st) => st.openModal);
   const toast = useUI((st) => st.toast);
   const now = useNow();
   const menu = useMenu();
@@ -41,9 +40,6 @@ export function ChatHeader({ conv }: { conv: Conversation }) {
       toast("Couldn't update this chat");
     }
   };
-
-  const calls = (kind: "Video" | "Voice") =>
-    openModal({ kind: "comingSoon", title: `${kind} calls`, description: `${kind} calling isn't available in this clone yet.` });
 
   const items: MenuItem[] = [
     { label: "Chat settings", icon: "info", onSelect: () => setDetailsOpen(true) },
@@ -89,8 +85,8 @@ export function ChatHeader({ conv }: { conv: Conversation }) {
       </button>
       {!conv.is_note_to_self && (
         <div className={s.headerActions}>
-          <IconButton icon="video" label="Video call" onClick={() => calls("Video")} />
-          <IconButton icon="phone" label="Voice call" onClick={() => calls("Voice")} />
+          <IconButton icon="video" label="Video call" soon />
+          <IconButton icon="phone" label="Voice call" soon />
         </div>
       )}
       <IconButton

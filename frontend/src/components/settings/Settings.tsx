@@ -16,7 +16,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Avatar } from "@/components/common/Avatar";
-import { IconButton, Toggle } from "@/components/common/Controls";
+import { IconButton, Toggle, soonProps } from "@/components/common/Controls";
 import { Icon, type IconName } from "@/components/common/Icon";
 import { api, ApiError } from "@/lib/api";
 import { AVATAR_COLOR_KEYS, avatarColor } from "@/lib/colors";
@@ -138,6 +138,7 @@ function Row({
   onClick,
   chevron,
   size,
+  soon,
 }: {
   label: ReactNode;
   desc?: ReactNode;
@@ -146,6 +147,8 @@ function Row({
   onClick?: () => void;
   chevron?: boolean;
   size?: "control" | "controlLg" | "tall";
+  /** Feature not built yet: not-allowed cursor, no action. */
+  soon?: boolean;
 }) {
   const cls = [s.row, icon && s.rowIcon, size === "control" && s.rowControl, size === "controlLg" && s.rowControlLg, size === "tall" && s.rowTall].filter(Boolean).join(" ");
   const body = (
@@ -159,6 +162,13 @@ function Row({
       {chevron && <Icon name="chevronRight" size={16} className={s.chev} />}
     </>
   );
+  if (soon) {
+    return (
+      <button className={cls} {...soonProps}>
+        {body}
+      </button>
+    );
+  }
   return onClick ? (
     <button className={cls} onClick={onClick}>
       {body}
@@ -222,9 +232,6 @@ function PrefToggle({ k, label, desc, onEnable }: { k: keyof Prefs; label: strin
     </Row>
   );
 }
-
-const soon = (title: string, description?: string) => () =>
-  useUI.getState().openModal({ kind: "comingSoon", title, description });
 
 function deviceName(): string {
   if (typeof navigator === "undefined") return "Web";
@@ -389,7 +396,7 @@ function AppearancePage() {
   return (
     <Page title="Appearance">
       <Card>
-        <Row icon="globe" label="Language" chevron onClick={soon("Language", "Only English is available in this clone.")}>
+        <Row icon="globe" label="Language" chevron soon>
           <span className={s.value}>System Language</span>
         </Row>
         <Row icon="theme" label="Theme" size="controlLg">
@@ -520,7 +527,7 @@ function ChatsPage() {
           desc="Organize your chats into folders and quickly switch between them on your chat list."
           size="tall"
           chevron
-          onClick={soon("Chat folders", "Organizing chats into folders is coming soon.")}
+          soon
         />
       </Card>
       <div className={s.cardGap} />
@@ -631,7 +638,7 @@ function NotificationsPage() {
             ]}
           />
         </Row>
-        <Row label="While muted" desc="Choose notifications to show for muted chats." chevron size="tall" onClick={soon("While muted", "Muted chats never notify in this clone.")}>
+        <Row label="While muted" desc="Choose notifications to show for muted chats." chevron size="tall" soon>
           <span className={s.value}>Mentions, replies</span>
         </Row>
       </Card>
@@ -662,7 +669,7 @@ function NotificationsPage() {
         <PrefToggle k="includeMutedInBadge" label="Include muted chats in app badge" desc="Chat folder badges will always include muted chats" />
       </Card>
       <Card>
-        <Row label="Notification profiles" desc="Add or edit notification profiles" chevron size="tall" onClick={soon("Notification profiles")} />
+        <Row label="Notification profiles" desc="Add or edit notification profiles" chevron size="tall" soon />
       </Card>
       <Card>
         <Row label="Reset notification settings to default, including custom settings for your chats.">
@@ -712,11 +719,11 @@ function PrivacyPage() {
           desc="Choose who can see your phone number and who can contact you on Signal with it."
           chevron
           size="tall"
-          onClick={soon("Phone number privacy", "In this clone, people can find you only by your exact number or username.")}
+          soon
         />
       </Card>
       <Card>
-        <Row label="Blocked" desc="No users or groups" chevron size="tall" onClick={soon("Blocked")} />
+        <Row label="Blocked" desc="No users or groups" chevron size="tall" soon />
       </Card>
 
       <Section>Messaging</Section>
@@ -842,7 +849,7 @@ function BackupsPage() {
             Create an end-to-end encrypted backup that you can restore on your phone.
           </div>
         </div>
-        <button className={`${s.pillBtn} ${s.pillLg}`} onClick={soon("Desktop backups", "Backups aren't available in this clone yet. All messages are stored on the server.")}>
+        <button className={`${s.pillBtn} ${s.pillLg}`} {...soonProps}>
           Set up
         </button>
       </div>

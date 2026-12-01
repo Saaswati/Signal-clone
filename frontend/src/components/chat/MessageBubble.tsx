@@ -17,6 +17,19 @@ import s from "./chat.module.css";
 import { StatusIcon } from "./MessageStatus";
 import { ReactionPicker } from "./ReactionPicker";
 
+/** Save an attachment with its original file name. The file lives on the
+ * API's domain, so a plain <a download> would be ignored; fetch it first. */
+async function downloadAttachment(att: Attachment) {
+  const res = await fetch(mediaUrl(att.url)!);
+  if (!res.ok) throw new Error("download failed");
+  const href = URL.createObjectURL(await res.blob());
+  const a = document.createElement("a");
+  a.href = href;
+  a.download = att.file_name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(href), 1000);
+}
+
 /** Signal lets you edit a sent message for 24 hours. */
 const EDIT_WINDOW_MS = 24 * 3600 * 1000;
 const isTouch = () => typeof window !== "undefined" && window.matchMedia("(hover: none)").matches;
@@ -128,7 +141,11 @@ function MessageBubbleImpl({ m, conv, own, first, last, flash, onQuoteClick }: P
     emit("focus-composer");
   };
 
-  const soon = (title: string, description: string) => () => openModal({ kind: "comingSoon", title, description });
+  const file = !m.deleted ? m.attachments[0] : undefined;
+  const download = () => {
+    if (!file) return;
+    downloadAttachment(file).catch(() => toast("Couldn't download the file"));
+  };
   const canEdit =
     own && canInteract && m.kind === "text" && Date.now() - new Date(m.created_at).getTime() < EDIT_WINDOW_MS;
   const touch = isTouch();
@@ -141,12 +158,13 @@ function MessageBubbleImpl({ m, conv, own, first, last, flash, onQuoteClick }: P
       ? [
           { label: "React", icon: "heartPlus" as const, onSelect: () => setPickerAnchor(bubbleRef.current!.getBoundingClientRect()) },
           { label: "Reply", icon: "reply" as const, onSelect: reply },
+          ...(file ? [{ label: "Download", icon: "download" as const, onSelect: download }] : []),
         ]
       : []),
     ...(canInteract ? [{ label: "Forward", icon: "forward" as const, onSelect: () => openModal({ kind: "forward", message: m }) }] : []),
     ...(canEdit ? [{ label: "Edit", icon: "edit" as const, onSelect: () => setEditing(conv.id, m) }] : []),
     ...(canInteract
-      ? [{ label: "Select", icon: "selectCircle" as const, onSelect: soon("Select messages", "Selecting several messages at once is coming soon.") }]
+      ? [{ label: "Select", icon: "selectCircle" as const, soon: true }]
       : []),
     ...(m.body && !m.deleted
       ? [
@@ -157,7 +175,7 @@ function MessageBubbleImpl({ m, conv, own, first, last, flash, onQuoteClick }: P
           },
         ]
       : []),
-    ...(canInteract ? [{ label: "Pin", icon: "pin" as const, onSelect: soon("Pin message", "Pinned messages are coming soon.") }] : []),
+    ...(canInteract ? [{ label: "Pin", icon: "pin" as const, soon: true }] : []),
     ...(canInteract ? [{ label: "Info", icon: "info" as const, onSelect: () => openModal({ kind: "messageInfo", message: m }) }] : []),
     ...(!pending
       ? [{ label: "Delete", icon: "trash" as const, onSelect: () => openModal({ kind: "deleteMessage", message: m, canEveryone: own && !m.deleted }) }]
@@ -230,7 +248,7 @@ function MessageBubbleImpl({ m, conv, own, first, last, flash, onQuoteClick }: P
       )}
 
       <div className={s.stack}>
-        <div ref={bubbleRef} className={`${s.bubble} ${jumbo ? s.jumbo : ""}`}>
+        <div ref={bubbleRef} className={`${s.bubble} ${jumbo ? s.jumbo : ""} ${image && !m.deleted ? s.bubbleMedia : ""}`}>
           {first && sender && (
             <span className={s.sender} style={{ color: contactNameColor(sender.id) }}>
               {sender.nickname || sender.display_name}
@@ -292,6 +310,11 @@ function MessageBubbleImpl({ m, conv, own, first, last, flash, onQuoteClick }: P
               onClick={(e) => setPickerAnchor(e.currentTarget.getBoundingClientRect())}
             >
               <Icon name="heartPlus" size={22} strokeWidth={1.7} />
+            </button>
+          )}
+          {file && (
+            <button className={s.actionBtn} aria-label="Download" data-tip="Download" onClick={download}>
+              <Icon name="download" size={22} strokeWidth={1.7} />
             </button>
           )}
           {canInteract && (

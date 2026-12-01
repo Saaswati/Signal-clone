@@ -13,9 +13,6 @@ import { useUI } from "@/store/ui";
 import { SearchBox } from "./SearchBox";
 import s from "./sidebar.module.css";
 
-const storySoon = (title: string) => () =>
-  useUI.getState().openModal({ kind: "comingSoon", title, description: "Posting stories isn't available in this clone yet." });
-
 export function StoriesSidebar() {
   const me = useAuth((st) => st.me!);
   const openModal = useUI((st) => st.openModal);
@@ -86,8 +83,8 @@ export function StoriesSidebar() {
           onClose={addMenu.close}
           align={addAlign}
           items={[
-            { label: "Photo or video", onSelect: storySoon("Photo or video story") },
-            { label: "Text story", onSelect: storySoon("Text story") },
+            { label: "Photo or video", soon: true },
+            { label: "Text story", soon: true },
           ]}
         />
       )}

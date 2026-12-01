@@ -21,7 +21,6 @@ export function ChatList({ archived }: { archived: boolean }) {
   const toggleUnread = useUI((st) => st.toggleUnreadOnly);
   const setSidebar = useUI((st) => st.setSidebar);
   const connected = useUI((st) => st.connected);
-  const openModal = useUI((st) => st.openModal);
   const promoDismissed = usePrefs((st) => st.promoDismissed);
   const setPrefs = usePrefs((st) => st.set);
   const menu = useMenu();
@@ -149,12 +148,7 @@ export function ChatList({ archived }: { archived: boolean }) {
           // Same three entries as Signal Desktop's chat list "⋯" menu.
           items={[
             { label: "View Archive", icon: "archive", onSelect: () => setSidebar("archived") },
-            {
-              label: "Add chat folder",
-              icon: "folder",
-              onSelect: () =>
-                openModal({ kind: "comingSoon", title: "Chat folders", description: "Organizing chats into folders is coming soon." }),
-            },
+            { label: "Add chat folder", icon: "folder", soon: true },
             {
               label: "Notification profile",
               icon: "moon",

@@ -3,7 +3,7 @@
  * admin controls (add/remove members, promote/demote, leave). */
 import { useState } from "react";
 import { ConversationAvatar, UserAvatar } from "@/components/common/Avatar";
-import { Menu, useMenu, type MenuItem } from "@/components/common/Controls";
+import { Menu, soonProps, useMenu, type MenuItem } from "@/components/common/Controls";
 import { Icon, type IconName } from "@/components/common/Icon";
 import { openChatWithUser } from "@/lib/actions";
 import { api, ApiError } from "@/lib/api";
@@ -95,22 +95,21 @@ export function ConversationDetails({ conv }: { conv: Conversation }) {
     return items;
   };
 
-  const quick = (icon: IconName, label: string, onClick: () => void) => (
-    <button className={s.quick} onClick={onClick}>
+  // onClick "soon" = feature not built yet (not-allowed cursor, no action).
+  const quick = (icon: IconName, label: string, onClick: (() => void) | "soon") => (
+    <button className={s.quick} {...(onClick === "soon" ? soonProps : { onClick })}>
       <Icon name={icon} size={20} />
       {label}
     </button>
   );
 
-  const item = (icon: IconName, label: string, onClick?: () => void, value?: React.ReactNode, danger?: boolean) => (
-    <button className={`${s.item} ${danger ? s.danger : ""}`} onClick={onClick}>
+  const item = (icon: IconName, label: string, onClick?: (() => void) | "soon", value?: React.ReactNode, danger?: boolean) => (
+    <button className={`${s.item} ${danger ? s.danger : ""}`} {...(onClick === "soon" ? soonProps : { onClick })}>
       <Icon name={icon} size={20} className={s.itemIcon} />
       <span className={s.itemLabel}>{label}</span>
       {value}
     </button>
   );
-
-  const soon = (title: string) => () => openModal({ kind: "comingSoon", title });
 
   return (
     <div className={s.panel}>
@@ -125,8 +124,8 @@ export function ConversationDetails({ conv }: { conv: Conversation }) {
 
         {!conv.is_note_to_self && (
           <div className={s.quickActions}>
-            {quick("video", "Video", soon("Video calls"))}
-            {quick("phone", "Audio", soon("Voice calls"))}
+            {quick("video", "Video", "soon")}
+            {quick("phone", "Audio", "soon")}
             {quick(conv.is_muted ? "bell" : "bellOff", conv.is_muted ? "Unmute" : "Mute", toggleMute)}
             {quick("search", "Search", () => {
               setDetailsOpen(false);
@@ -205,13 +204,13 @@ export function ConversationDetails({ conv }: { conv: Conversation }) {
                 </button>
               );
             })}
-            {item("link", "Group link", soon("Group links"), <span className={s.itemValue}>Off</span>)}
+            {item("link", "Group link", "soon", <span className={s.itemValue}>Off</span>)}
           </div>
         )}
 
         <div className={s.section}>
           {isGroup && item("logout", "Leave group", leave, undefined, true)}
-          {peer && item("block", "Block", soon("Blocking"), undefined, true)}
+          {peer && item("block", "Block", "soon", undefined, true)}
         </div>
       </div>
       {memberMenu.anchor && menuMember && (
