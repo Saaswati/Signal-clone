@@ -1,7 +1,17 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import { Spinner } from "@/components/common/Controls";
-import { Icon } from "@/components/common/Icon";
 
 export function Splash() {
+  // The backend sleeps on Render's free plan; explain the wait if it's long.
+  const [slow, setSlow] = useState(false);
+
+  useEffect(() => {
+    const t = setTimeout(() => setSlow(true), 4000);
+    return () => clearTimeout(t);
+  }, []);
+
   return (
     <div
       style={{
@@ -11,23 +21,27 @@ export function Splash() {
         alignItems: "center",
         justifyContent: "center",
         gap: 24,
+        padding: "0 24px",
+        textAlign: "center",
+        userSelect: "none",
       }}
     >
-      <div
+      <img src="/signal-logo.png" alt="Signal" width={88} height={88} draggable={false} />
+      <Spinner />
+      <p
         style={{
-          width: 72,
-          height: 72,
-          borderRadius: 20,
-          background: "var(--ultramarine)",
-          color: "#fff",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
+          margin: 0,
+          maxWidth: 320,
+          minHeight: 40,
+          fontSize: 14,
+          lineHeight: "20px",
+          color: "var(--text-2)",
+          opacity: slow ? 1 : 0,
+          transition: "opacity 300ms ease",
         }}
       >
-        <Icon name="chat" size={44} strokeWidth={1.8} />
-      </div>
-      <Spinner />
+        Starting the server… this can take up to a minute on the free plan.
+      </p>
     </div>
   );
 }
