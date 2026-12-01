@@ -70,9 +70,8 @@ export function Onboarding() {
 function Welcome({ onContinue }: { onContinue: () => void }) {
   return (
     <div className={`${s.inner} ${s.center}`}>
-      <div className={s.logo}>
-        <Icon name="chat" size={52} strokeWidth={1.8} />
-      </div>
+      {/* eslint-disable-next-line @next/next/no-img-element -- static asset, no optimisation needed */}
+      <img className={s.logo} src="/signal-logo.png" alt="Signal" width={88} height={88} />
       <h1 className={s.title}>Take privacy with you.</h1>
       <p className={s.subtitle}>Be yourself in every message.</p>
       <Button block onClick={onContinue} data-autofocus>

@@ -23,12 +23,7 @@
 .logo {
   width: 88px;
   height: 88px;
-  border-radius: 24px;
-  background: var(--ultramarine);
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: block;
 }
 .title {
   margin: 0;

@@ -303,7 +303,7 @@ The client reconnects with exponential backoff (1s up to 15s). On every reconnec
 - **Uploads go to local disk.** On hosts with ephemeral storage (Render free tier) they are wiped on redeploy, along with the SQLite file. `AUTO_SEED` restores the demo data automatically. Attach a persistent disk (or use S3) for durability.
 - Calls, stories, linked devices, group links and blocking are "Coming soon" placeholders, as the brief allows. The Calls and Stories tabs are built out (pickers, search, filters, privacy dialog) so only the actual call or story is missing. *Select* and *Pin* in the message menu, chat folders and notification profiles are placeholders too.
 - **Schema upgrades:** on startup the backend adds new columns to an existing SQLite file (a small forward-only migration), so an older local database keeps working.
-- Signal's logo and artwork are not reproduced: the welcome screen uses a plain chat-bubble mark, and all icons are hand-drawn SVG paths that match the shape, size and stroke of Signal Desktop's. Inter is self-hosted via `@fontsource-variable/inter` (no Google Fonts dependency).
+- The welcome-screen logo is an image file supplied for this demo (`frontend/public/signal-logo.png`). All UI icons are hand-drawn SVG paths that match the shape, size and stroke of Signal Desktop's. Inter is self-hosted via `@fontsource-variable/inter` (no Google Fonts dependency).
 
 ---
 
