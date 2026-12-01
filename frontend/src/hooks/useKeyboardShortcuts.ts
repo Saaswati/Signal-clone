@@ -46,8 +46,10 @@ export function useKeyboardShortcuts() {
         // don't also close the panel behind it.
         if (document.querySelector('[role="menu"], [role="dialog"][aria-label="Emoji"]')) return;
         if (ui.modal) return ui.closeModal();
+        if (ui.selection) return ui.clearSelect();
         if (selected && chat.editing[selected]) return chat.setEditing(selected, null);
         if (selected && chat.replyTo[selected]) return chat.setReplyTo(selected, null);
+        if (ui.detailsOpen && ui.detailsPage !== "main") return ui.setDetailsPage("main");
         if (ui.detailsOpen) return ui.setDetailsOpen(false);
         if (ui.sidebar !== "list") return ui.setSidebar("list");
         if (ui.searchQuery) return ui.setSearchQuery("");

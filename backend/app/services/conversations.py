@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from ..models import Block, Contact, Conversation, ConversationMember, Message, User, utcnow
 from ..schemas import ConversationOut, GroupCreate, MemberOut
-from .messages import MESSAGE_LOAD_OPTIONS, compute_statuses, create_system_message, not_expired, not_hidden
+from .messages import MAX_PINS, MESSAGE_LOAD_OPTIONS, compute_statuses, create_system_message, not_expired, not_hidden
 from .serializers import ContactMap, load_contact_map, message_out, user_public
 
 
@@ -151,6 +151,23 @@ def build_conversations(db: Session, viewer: User, convs: list[Conversation]) ->
         db, [m.id for m in last_msgs.values() if m.sender_id == viewer.id], viewer
     )
 
+    pinned_rows = list(
+        db.scalars(
+            select(Message)
+            .where(
+                Message.conversation_id.in_(conv_ids),
+                Message.pinned_at.is_not(None),
+                Message.deleted_at.is_(None),
+                not_expired(),
+                not_hidden(viewer.id),
+            )
+            .order_by(Message.pinned_at.desc())
+            .options(*MESSAGE_LOAD_OPTIONS)
+        )
+    )
+    pinned: dict[int, list[Message]] = {}
+    for pm in pinned_rows:
+        pinned.setdefault(pm.conversation_id, []).append(pm)
     now = utcnow()
     blocked = set(db.scalars(select(Block.blocked_id).where(Block.blocker_id == viewer.id)))
     out: list[ConversationOut] = []
@@ -184,6 +201,10 @@ def build_conversations(db: Session, viewer: User, convs: list[Conversation]) ->
                 is_pinned=mine.is_pinned,
                 is_archived=mine.is_archived,
                 marked_unread=mine.marked_unread,
+                while_muted=mine.while_muted,
+                unread_reminders=mine.unread_reminders,
+                chat_color=mine.chat_color,
+                pinned_messages=[message_out(pm, viewer.id) for pm in pinned.get(conv.id, [])[:MAX_PINS]],
                 is_blocked=bool(peer and peer.id in blocked),
                 unread_count=unread.get(conv.id, 0),
                 last_read_message_id=mine.last_read_message_id,

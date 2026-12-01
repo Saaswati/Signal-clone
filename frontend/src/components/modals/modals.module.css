@@ -378,3 +378,88 @@
 .pickRow:hover:not(:disabled) {
   background: var(--bg-hover);
 }
+
+/* ---------- Signal-style sheet dialog (Nickname) ---------- */
+.sheet {
+  position: relative;
+  width: 268px;
+  max-width: calc(100vw - 32px);
+  padding: 18px 10px 10px;
+  border-radius: 24px;
+  background: var(--about-bg);
+  color: var(--text-1);
+  box-shadow: var(--shadow-pop);
+  animation: pop-in 0.14s ease-out;
+}
+.sheetHead {
+  position: relative;
+  text-align: center;
+}
+.sheetHead h2 {
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.sheetHead .aboutClose {
+  top: -6px;
+  right: 2px;
+}
+.sheetText {
+  margin: 14px 18px 12px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-1);
+}
+.fieldGroup {
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  border: 1px solid var(--about-card-border);
+  background: var(--about-card);
+  padding: 0 10px;
+}
+.fieldGroup input,
+.fieldGroup textarea {
+  border: 0;
+  border-bottom: 1px solid var(--about-card-border);
+  background: none;
+  outline: 0;
+  padding: 10px 4px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text-1);
+  resize: none;
+}
+.fieldGroup textarea {
+  border-bottom: 0;
+}
+.fieldGroup input::placeholder,
+.fieldGroup textarea::placeholder {
+  color: var(--text-2);
+}
+.sheetFoot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+.pillBtn {
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 15px;
+  background: var(--quick-bg);
+  color: var(--text-1);
+  font-size: 14px;
+  font-weight: 500;
+}
+.pillBtn:hover:not(:disabled) {
+  filter: brightness(1.15);
+}
+.pillPrimary {
+  background: var(--accent);
+  color: #fff;
+}
+.pillPrimary:disabled {
+  opacity: 0.5;
+}

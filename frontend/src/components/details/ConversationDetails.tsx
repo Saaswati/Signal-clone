@@ -9,13 +9,15 @@ import { openChatWithUser } from "@/lib/actions";
 import { api, ApiError } from "@/lib/api";
 import { DISAPPEARING_OPTIONS } from "@/lib/format";
 import { commonGroups } from "@/lib/people";
-import { CHAT_COLORS, usePrefs } from "@/store/prefs";
+import { resolveChatColor, usePrefs } from "@/store/prefs";
 import { useChatActions } from "@/components/chat/useChatActions";
 import type { Conversation, Member } from "@/lib/types";
 import { useAuth } from "@/store/auth";
 import { useChat } from "@/store/chat";
 import { useUI } from "@/store/ui";
 import s from "./details.module.css";
+import { NotificationsPage } from "./NotificationsPage";
+import { ChatColorPage } from "./ChatColorPage";
 
 export function ConversationDetails({ conv }: { conv: Conversation }) {
   const meId = useAuth((st) => st.me!.id);
@@ -24,6 +26,8 @@ export function ConversationDetails({ conv }: { conv: Conversation }) {
   const openModal = useUI((st) => st.openModal);
   const toast = useUI((st) => st.toast);
   const setDetailsOpen = useUI((st) => st.setDetailsOpen);
+  const detailsPage = useUI((st) => st.detailsPage);
+  const setDetailsPage = useUI((st) => st.setDetailsPage);
   const memberMenu = useMenu();
   const timerMenu = useMenu();
   const [menuMember, setMenuMember] = useState<Member | null>(null);
@@ -77,7 +81,8 @@ export function ConversationDetails({ conv }: { conv: Conversation }) {
   };
 
   const conversations = useChat((st) => st.conversations);
-  const chatColor = usePrefs((st) => CHAT_COLORS.find((c) => c.id === st.chatColor) ?? CHAT_COLORS[0]);
+  const globalColor = usePrefs((st) => st.chatColor);
+  const chatColor = resolveChatColor(conv.chat_color ?? globalColor);
   const actions = useChatActions(conv);
   const muteMenu = useMenu();
   const nickMenu = useMenu();
@@ -122,6 +127,9 @@ export function ConversationDetails({ conv }: { conv: Conversation }) {
     useUI.getState().setSearchQuery("");
     window.dispatchEvent(new CustomEvent("signal:focus-search"));
   };
+
+  if (detailsPage === "notifications") return <NotificationsPage conv={conv} />;
+  if (detailsPage === "color") return <ChatColorPage conv={conv} />;
 
   return (
     <div className={s.panel}>
@@ -190,10 +198,10 @@ export function ConversationDetails({ conv }: { conv: Conversation }) {
                 </button>
               ) : undefined,
             })}
-          {item("palette", "Chat color", () => openModal({ kind: "chatColor" }), {
-            value: <span className={s.colorDot} style={{ background: chatColor.value }} aria-label={chatColor.name} />,
+          {item("palette", "Chat color", () => setDetailsPage("color"), {
+            value: <span className={s.colorDot} style={{ background: chatColor.background }} aria-label={chatColor.name} />,
           })}
-          {!conv.is_note_to_self && item("bell", "Notifications", () => openModal({ kind: "notifications", conversationId: conv.id }))}
+          {!conv.is_note_to_self && item("bell", "Notifications", () => setDetailsPage("notifications"))}
           {peer && !conv.is_note_to_self && item("shield", "View Safety Number", () => openModal({ kind: "safetyNumber", user: peer }))}
           {isGroup && item("link", "Group link", "soon", { value: <span className={s.itemValue}>Off</span> })}
         </div>

@@ -1,11 +1,11 @@
 "use client";
 import { memo, useRef, useState, type ReactNode } from "react";
 import { UserAvatar } from "@/components/common/Avatar";
-import { Menu, useMenu, type MenuItem } from "@/components/common/Controls";
+import { Menu, RoundCheck, useMenu, type MenuItem } from "@/components/common/Controls";
 import { Icon } from "@/components/common/Icon";
 import { useNow } from "@/hooks/useNow";
 import { emit } from "@/hooks/useKeyboardShortcuts";
-import { api, mediaUrl } from "@/lib/api";
+import { api, ApiError, mediaUrl } from "@/lib/api";
 import { contactNameColor } from "@/lib/colors";
 import { bubbleTime, fileSize } from "@/lib/format";
 import { nameOf } from "@/lib/messageText";
@@ -109,6 +109,12 @@ function MessageBubbleImpl({ m, conv, own, first, last, flash, onQuoteClick }: P
   const now = useNow();
   const menu = useMenu();
   const [pickerAnchor, setPickerAnchor] = useState<DOMRect | null>(null);
+  const refreshConversation = useChat((st) => st.refreshConversation);
+  const startSelect = useUI((st) => st.startSelect);
+  const toggleSelect = useUI((st) => st.toggleSelect);
+  const selecting = useUI((st) => st.selection?.conversationId === conv.id);
+  const selected = useUI((st) => !!st.selection?.ids.includes(m.id));
+  const isPinned = !!conv.pinned_messages?.some((p) => p.id === m.id);
   const bubbleRef = useRef<HTMLDivElement>(null);
   const press = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const longPressed = useRef(false);
@@ -161,10 +167,10 @@ function MessageBubbleImpl({ m, conv, own, first, last, flash, onQuoteClick }: P
           ...(file ? [{ label: "Download", icon: "download" as const, onSelect: download }] : []),
         ]
       : []),
-    ...(canInteract ? [{ label: "Forward", icon: "forward" as const, onSelect: () => openModal({ kind: "forward", message: m }) }] : []),
+    ...(canInteract ? [{ label: "Forward", icon: "forward" as const, onSelect: () => openModal({ kind: "forward", messages: [m] }) }] : []),
     ...(canEdit ? [{ label: "Edit", icon: "edit" as const, onSelect: () => setEditing(conv.id, m) }] : []),
     ...(canInteract
-      ? [{ label: "Select", icon: "selectCircle" as const, soon: true }]
+      ? [{ label: "Select", icon: "selectCircle" as const, onSelect: () => startSelect(conv.id, m.id) }]
       : []),
     ...(m.body && !m.deleted
       ? [
@@ -175,10 +181,22 @@ function MessageBubbleImpl({ m, conv, own, first, last, flash, onQuoteClick }: P
           },
         ]
       : []),
-    ...(canInteract ? [{ label: "Pin", icon: "pin" as const, soon: true }] : []),
+    ...(canInteract && !m.deleted
+      ? [
+          {
+            label: isPinned ? "Unpin" : "Pin",
+            icon: "pin" as const,
+            onSelect: () =>
+              (isPinned ? api.unpinMessage(m.id) : api.pinMessage(m.id))
+                .then(() => refreshConversation(conv.id))
+                .then(() => toast(isPinned ? "Message unpinned" : "Message pinned"))
+                .catch((e) => toast(e instanceof ApiError ? e.message : "Couldn't pin the message")),
+          },
+        ]
+      : []),
     ...(canInteract ? [{ label: "Info", icon: "info" as const, onSelect: () => openModal({ kind: "messageInfo", message: m }) }] : []),
     ...(!pending
-      ? [{ label: "Delete", icon: "trash" as const, onSelect: () => openModal({ kind: "deleteMessage", message: m, canEveryone: own && !m.deleted }) }]
+      ? [{ label: "Delete", icon: "trash" as const, onSelect: () => openModal({ kind: "deleteMessage", messages: [m], canEveryone: own && !m.deleted }) }]
       : []),
   ];
 
@@ -210,6 +228,8 @@ function MessageBubbleImpl({ m, conv, own, first, last, flash, onQuoteClick }: P
     !last && s.notLast,
     reactionGroups.length > 0 && s.rowHasReactions,
     flash && s.flash,
+    selecting && s.rowSelecting,
+    selected && s.rowSelected,
   ]
     .filter(Boolean)
     .join(" ");
@@ -218,7 +238,15 @@ function MessageBubbleImpl({ m, conv, own, first, last, flash, onQuoteClick }: P
     <div
       className={classes}
       data-mid={m.id}
+      // In "Select messages" mode a click anywhere on the row toggles it.
+      onClickCapture={(e) => {
+        if (!selecting) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (!pending) toggleSelect(m.id);
+      }}
       onContextMenu={(e) => {
+        if (selecting) return e.preventDefault();
         if (!menuItems.length) return;
         e.preventDefault();
         if (longPressed.current || isTouch()) return; // touch uses long-press
@@ -243,6 +271,11 @@ function MessageBubbleImpl({ m, conv, own, first, last, flash, onQuoteClick }: P
         if (longPressed.current) e.preventDefault();
       }}
     >
+      {selecting && (
+        <span className={s.selectCheck} aria-hidden>
+          <RoundCheck checked={selected} />
+        </span>
+      )}
       {isGroup && !own && (
         <div className={s.avatarSlot}>{last && sender && <UserAvatar user={sender} size={28} />}</div>
       )}

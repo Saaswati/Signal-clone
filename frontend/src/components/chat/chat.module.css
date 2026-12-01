@@ -22,6 +22,12 @@
   border-bottom: 0;
   padding-left: 10px;
 }
+.headerPageTitle {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-1);
+}
 .mobileBack {
   display: none;
   margin-left: -8px;
@@ -296,7 +302,8 @@
   --meta: var(--bubble-in-meta);
 }
 .out .bubble {
-  background: var(--bubble-out);
+  /* Solid or gradient; --bubble-out stays solid for the tick cut-outs. */
+  background: var(--bubble-out-bg, var(--bubble-out));
   color: var(--bubble-out-text);
   --meta: var(--bubble-out-meta);
   --status-bg: var(--bubble-out);
@@ -957,4 +964,134 @@
 }
 .blockedActions button:hover {
   filter: brightness(1.1);
+}
+
+/* ---------- Pinned messages banner ---------- */
+.pinnedBar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 16px 4px;
+  padding: 6px 6px 6px 10px;
+  border-radius: 12px;
+  background: var(--bg-input);
+}
+.pinnedTicks {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-self: stretch;
+  justify-content: center;
+}
+.pinnedTicks i {
+  width: 2px;
+  height: 8px;
+  border-radius: 1px;
+  background: var(--text-3);
+}
+.pinnedTicks .pinnedTickOn {
+  background: var(--accent);
+}
+.pinnedBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  color: var(--text-1);
+}
+.pinnedText {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+  line-height: 17px;
+}
+.pinnedText b {
+  font-weight: 600;
+}
+.pinnedText span {
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pinnedClose {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--text-2);
+}
+.pinnedClose:hover {
+  background: var(--bg-hover);
+}
+
+/* ---------- Select messages mode ---------- */
+/* Checkboxes sit in one column on the left for every message, like Signal. */
+.rowSelecting {
+  cursor: pointer;
+  position: relative;
+  padding-left: 44px;
+}
+.rowSelecting .actions {
+  display: none;
+}
+.rowSelected {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.selectCheck {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.selectBar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-chat);
+}
+.selectCancel {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--text-1);
+}
+.selectCancel:hover {
+  background: var(--bg-hover);
+}
+.selectCount {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 500;
+}
+.selectAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 16px;
+  background: var(--bg-input);
+  color: var(--text-1);
+  font-size: 14px;
+  font-weight: 500;
+}
+.selectAction:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+.selectAction:disabled {
+  opacity: 0.45;
+}
+.selectDanger {
+  color: var(--danger);
 }

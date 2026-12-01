@@ -68,6 +68,7 @@ def not_hidden(user_id: int):
 
 
 EDIT_WINDOW = timedelta(hours=24)  # Signal allows edits for 24 hours
+MAX_PINS = 3  # Signal keeps up to three pinned messages per chat
 
 
 def member_ids(db: Session, conversation_id: int) -> list[int]:
@@ -437,3 +438,41 @@ def purge_expired(db: Session) -> list[Event]:
         (member_ids(db, conv_id), {"type": "message.expired", "conversation_id": conv_id, "message_ids": mids})
         for conv_id, mids in by_conv.items()
     ]
+
+
+# ---------------------------------------------------------------- pinning
+def set_pinned(db: Session, msg: Message, user: User, pinned: bool) -> list[Event]:
+    """Pin or unpin a message for everyone in the chat. Pinning a fourth
+    message unpins the oldest, like Signal. Pinning posts a system line."""
+    if msg.kind != "text" or msg.deleted_at is not None:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "This message can't be pinned")
+    conv = db.get(Conversation, msg.conversation_id)
+    assert conv is not None
+    if pinned == (msg.pinned_at is not None):
+        return []
+    events: list[Event] = []
+    everyone = member_ids(db, conv.id)
+    if pinned:
+        current = list(
+            db.scalars(
+                select(Message)
+                .where(Message.conversation_id == conv.id, Message.pinned_at.is_not(None))
+                .order_by(Message.pinned_at.asc())
+            )
+        )
+        for old in current[: max(0, len(current) - (MAX_PINS - 1))]:
+            old.pinned_at = None
+            old.pinned_by_id = None
+        msg.pinned_at = utcnow()
+        msg.pinned_by_id = user.id
+        sys_msg = create_system_message(db, conv, user.id, "message_pinned", message_id=msg.id)
+        db.commit()
+        loaded = load_message(db, sys_msg.id)
+        assert loaded is not None
+        events.append((everyone, {"type": "message.new", "message": message_out(loaded, -1).model_dump(mode="json")}))
+    else:
+        msg.pinned_at = None
+        msg.pinned_by_id = None
+        db.commit()
+    events.append((everyone, {"type": "conversation.changed", "conversation_id": conv.id}))
+    return events

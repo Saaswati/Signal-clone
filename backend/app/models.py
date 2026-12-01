@@ -90,6 +90,8 @@ class Contact(Base):
     owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     contact_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     nickname: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # Private note about this contact, only visible to the owner.
+    note: Mapped[str | None] = mapped_column(String(240), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
     contact: Mapped[User] = relationship(foreign_keys=[contact_id])
@@ -143,6 +145,13 @@ class ConversationMember(Base):
     marked_unread: Mapped[bool] = mapped_column(Boolean, default=False)
     # "Delete" chat for me: messages with id <= this are hidden for this member.
     cleared_message_id: Mapped[int] = mapped_column(Integer, default=0)
+    # Notifications page: what still notifies while muted, and periodic
+    # reminders about unread messages in a muted chat.
+    while_muted: Mapped[str] = mapped_column(String(16), default="none")
+    unread_reminders: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Per-chat bubble colour: a palette id ("crimson") or a custom "#rrggbb".
+    # None = use the app-wide chat colour. Only the member sees it.
+    chat_color: Mapped[str | None] = mapped_column(String(32), nullable=True)
     is_pinned: Mapped[bool] = mapped_column(Boolean, default=False)
     is_archived: Mapped[bool] = mapped_column(Boolean, default=False)
 
@@ -180,6 +189,9 @@ class Message(Base):
     # Set when the sender edits the text (Signal shows "Edited").
     edited_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     is_forwarded: Mapped[bool] = mapped_column(Boolean, default=False)
+    # Pinned to the top of the chat for everyone (Signal allows 3 per chat).
+    pinned_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    pinned_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
 
     sender: Mapped[User | None] = relationship(foreign_keys=[sender_id])
     reply_to: Mapped["Message | None"] = relationship(remote_side=[id])

@@ -56,17 +56,15 @@ export function ModalHost() {
     case "chatColor":
       return <ChatColor onClose={close} />;
     case "forward":
-      return <Forward message={modal.message} onClose={close} />;
+      return <Forward messages={modal.messages} onClose={close} />;
     case "deleteMessage":
-      return <DeleteMessage message={modal.message} canEveryone={modal.canEveryone} onClose={close} />;
+      return <DeleteMessage messages={modal.messages} canEveryone={modal.canEveryone} onClose={close} />;
     case "storyPrivacy":
       return <StoryPrivacy onClose={close} />;
     case "qrCode":
       return <QrCodeModal onClose={close} />;
     case "nickname":
       return <Nickname userId={modal.userId} onClose={close} />;
-    case "notifications":
-      return <ChatNotifications conversationId={modal.conversationId} onClose={close} />;
     case "addToGroup":
       return <AddToGroup userId={modal.userId} onClose={close} />;
     case "contactAbout":
@@ -165,24 +163,26 @@ function ContactAbout({ userId, onClose }: { userId: number; onClose: () => void
   );
 }
 
-/** Nickname: a private name for a contact, shown only to you. Saved as the
- * contact's nickname (adding them to your contacts if they weren't). */
+/** Nickname: a private first/last name and note for a contact, shown only
+ * to you. Saving adds them to your contacts if they weren't already. */
 function Nickname({ userId, onClose }: { userId: number; onClose: () => void }) {
   const user = useChat((st) => st.users[userId]);
-  const refreshAll = useChat((st) => st.refreshConversation);
+  const refresh = useChat((st) => st.refreshConversation);
   const selectedId = useChat((st) => st.selectedId);
   const toast = useUI((st) => st.toast);
   const [first, setFirst] = useState(() => (user?.nickname ?? "").split(" ")[0] ?? "");
   const [last, setLast] = useState(() => (user?.nickname ?? "").split(" ").slice(1).join(" "));
+  const [note, setNote] = useState(() => user?.note ?? "");
   const [busy, setBusy] = useState(false);
   if (!user) return null;
   const nickname = `${first.trim()} ${last.trim()}`.trim();
+  const changed = nickname !== (user.nickname ?? "") || note.trim() !== (user.note ?? "");
   const save = async () => {
     setBusy(true);
     try {
-      await api.addContact({ phone: user.phone, nickname });
-      if (selectedId) await refreshAll(selectedId);
-      toast(nickname ? "Nickname saved" : "Nickname removed");
+      await api.addContact({ phone: user.phone, nickname, note: note.trim() });
+      if (selectedId) await refresh(selectedId);
+      toast("Nickname saved");
       onClose();
     } catch (e) {
       toast(e instanceof ApiError ? e.message : "Couldn't save the nickname");
@@ -190,96 +190,33 @@ function Nickname({ userId, onClose }: { userId: number; onClose: () => void }) 
     }
   };
   return (
-    <Modal
-      title="Nickname"
-      onClose={onClose}
-      width={380}
-      footer={
-        <>
-          <Button variant="secondary" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button onClick={() => void save()} disabled={busy || nickname === (user.nickname ?? "")}>
-            Save
-          </Button>
-        </>
-      }
-    >
-      <div className={s.userCard} style={{ paddingTop: 0 }}>
-        <UserAvatar user={user} size={64} />
-      </div>
-      <p className={s.muted} style={{ margin: "0 0 12px", textAlign: "center" }}>
-        Nicknames are only visible to you.
-      </p>
-      <input className={fieldStyles.input} placeholder="First name" value={first} maxLength={32} onChange={(e) => setFirst(e.target.value)} />
-      <input
-        className={fieldStyles.input}
-        style={{ marginTop: 8 }}
-        placeholder="Last name"
-        value={last}
-        maxLength={31}
-        onChange={(e) => setLast(e.target.value)}
-      />
-    </Modal>
-  );
-}
-
-/** Per-chat notification settings (Signal's "Notifications" page): mute
- * state with the same choices as the header menu. */
-function ChatNotifications({ conversationId, onClose }: { conversationId: number; onClose: () => void }) {
-  const conv = useChat((st) => st.conversations[conversationId]);
-  const upsert = useChat((st) => st.upsertConversation);
-  const openModal = useUI((st) => st.openModal);
-  const toast = useUI((st) => st.toast);
-  if (!conv) return null;
-  const HOUR = 3600_000;
-  const options: { label: string; ms: number | null | "off" }[] = [
-    { label: "Not muted", ms: "off" },
-    { label: "1 hour", ms: HOUR },
-    { label: "8 hours", ms: 8 * HOUR },
-    { label: "1 day", ms: 24 * HOUR },
-    { label: "1 week", ms: 7 * 24 * HOUR },
-    { label: "Always", ms: null },
-  ];
-  const current = !conv.is_muted ? "Not muted" : conv.muted_until ? null : "Always";
-  const pick = async (ms: number | null | "off") => {
-    try {
-      upsert(
-        await api.updateMembership(
-          conv.id,
-          ms === "off" ? { is_muted: false } : { is_muted: true, muted_until: ms === null ? null : new Date(Date.now() + ms).toISOString() },
-        ),
-      );
-      toast(ms === "off" ? "Notifications unmuted" : "Notifications muted");
-    } catch (e) {
-      toast(e instanceof ApiError ? e.message : "Couldn't update notifications");
-    }
-  };
-  return (
-    <Modal title="Notifications" onClose={onClose} width={380} footer={<Button onClick={onClose} data-autofocus>Done</Button>}>
-      <div className={s.muted} style={{ marginBottom: 8 }}>
-        Mute notifications
-        {conv.is_muted && conv.muted_until ? ` · until ${new Date(conv.muted_until).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}` : ""}
-      </div>
-      <div style={{ display: "grid", gap: 2 }}>
-        {options.map((o) => (
-          <button key={o.label} className={s.pickRow} onClick={() => void pick(o.ms)}>
-            <RoundCheck checked={current === o.label} />
-            <span>{o.label}</span>
+    <div className={fieldStyles.overlay} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className={s.sheet} role="dialog" aria-modal="true" aria-label="Nickname">
+        <div className={s.sheetHead}>
+          <h2>Nickname</h2>
+          <button className={s.aboutClose} onClick={onClose} aria-label="Close">
+            <Icon name="close" size={18} strokeWidth={2} />
           </button>
-        ))}
-        <button
-          className={s.pickRow}
-          onClick={() => {
-            onClose();
-            openModal({ kind: "muteUntil", conversationId: conv.id });
-          }}
-        >
-          <RoundCheck checked={current === null} />
-          <span>Until...</span>
-        </button>
+        </div>
+        <p className={s.sheetText}>Nicknames and notes are end-to-end encrypted and only visible to you.</p>
+        <div className={s.aboutAvatar}>
+          <UserAvatar user={user} size={68} />
+        </div>
+        <div className={s.fieldGroup}>
+          <input placeholder="First name" value={first} maxLength={32} onChange={(e) => setFirst(e.target.value)} autoFocus />
+          <input placeholder="Last name" value={last} maxLength={31} onChange={(e) => setLast(e.target.value)} />
+          <textarea placeholder="Note" value={note} maxLength={240} rows={2} onChange={(e) => setNote(e.target.value)} />
+        </div>
+        <div className={s.sheetFoot}>
+          <button className={s.pillBtn} onClick={onClose}>
+            Cancel
+          </button>
+          <button className={`${s.pillBtn} ${s.pillPrimary}`} onClick={() => void save()} disabled={busy || !changed}>
+            Save
+          </button>
+        </div>
       </div>
-    </Modal>
+    </div>
   );
 }
 
@@ -748,7 +685,7 @@ function ChatColor({ onClose }: { onClose: () => void }) {
               width: 44,
               height: 44,
               borderRadius: "50%",
-              background: c.value,
+              background: c.gradient ?? c.value,
               outline: c.id === current ? "2px solid var(--text-1)" : "none",
               outlineOffset: 3,
             }}
@@ -760,7 +697,8 @@ function ChatColor({ onClose }: { onClose: () => void }) {
 }
 
 /** Forward: pick one or more chats, a copy of the message is sent to each. */
-function Forward({ message, onClose }: { message: Message; onClose: () => void }) {
+function Forward({ messages, onClose }: { messages: Message[]; onClose: () => void }) {
+  const clearSelect = useUI((st) => st.clearSelect);
   const conversations = useChat((st) => st.conversations);
   const upsert = useChat((st) => st.ingestMessage);
   const me = useAuth((st) => st.me!);
@@ -780,9 +718,14 @@ function Forward({ message, onClose }: { message: Message; onClose: () => void }
   const send = async () => {
     setBusy(true);
     try {
-      const copies = await api.forwardMessage(message.id, picked);
-      copies.forEach((m) => upsert(m, me.id));
-      toast(picked.length === 1 ? "Message forwarded" : `Forwarded to ${picked.length} chats`);
+      // Oldest first, so the copies keep their original order.
+      for (const msg of [...messages].sort((a, b) => a.id - b.id)) {
+        const copies = await api.forwardMessage(msg.id, picked);
+        copies.forEach((m) => upsert(m, me.id));
+      }
+      const what = messages.length === 1 ? "Message" : `${messages.length} messages`;
+      toast(picked.length === 1 ? `${what} forwarded` : `${what} forwarded to ${picked.length} chats`);
+      clearSelect();
       onClose();
     } catch (e) {
       toast(e instanceof ApiError ? e.message : "Couldn't forward the message");
@@ -790,11 +733,15 @@ function Forward({ message, onClose }: { message: Message; onClose: () => void }
     }
   };
 
-  const preview = message.body || (message.attachments[0]?.is_image ? "📷 Photo" : message.attachments[0]?.file_name) || "";
+  const first = messages[0];
+  const preview =
+    messages.length > 1
+      ? `${messages.length} messages`
+      : first.body || (first.attachments[0]?.is_image ? "📷 Photo" : first.attachments[0]?.file_name) || "";
 
   return (
     <Modal
-      title="Forward message"
+      title={messages.length > 1 ? "Forward messages" : "Forward message"}
       onClose={onClose}
       footer={
         <>
@@ -834,28 +781,33 @@ function Forward({ message, onClose }: { message: Message; onClose: () => void }
 }
 
 /** Signal's delete dialog: "Delete for me" always, "Delete for everyone" for your own messages. */
-function DeleteMessage({ message, canEveryone, onClose }: { message: Message; canEveryone: boolean; onClose: () => void }) {
+function DeleteMessage({ messages, canEveryone, onClose }: { messages: Message[]; canEveryone: boolean; onClose: () => void }) {
+  const clearSelect = useUI((st) => st.clearSelect);
+  const convId = messages[0].conversation_id;
+  const many = messages.length > 1;
   const applyExpired = useChat((st) => st.applyExpired);
   const applyDeleted = useChat((st) => st.applyDeleted);
   const toast = useUI((st) => st.toast);
 
   const forMe = () => {
     onClose();
-    applyExpired(message.conversation_id, [message.id]);
-    api.deleteMessage(message.id, "me").catch(() => toast("Couldn't delete the message"));
+    clearSelect();
+    applyExpired(convId, messages.map((m) => m.id));
+    Promise.all(messages.map((m) => api.deleteMessage(m.id, "me"))).catch(() => toast("Couldn't delete every message"));
   };
   const forEveryone = () => {
     onClose();
-    applyDeleted(message.conversation_id, message.id);
-    api.deleteMessage(message.id, "everyone").catch(() => toast("Couldn't delete the message"));
+    clearSelect();
+    messages.forEach((m) => applyDeleted(convId, m.id));
+    Promise.all(messages.map((m) => api.deleteMessage(m.id, "everyone"))).catch(() => toast("Couldn't delete every message"));
   };
 
   return (
-    <Modal title="Delete message?" onClose={onClose} width={400}>
+    <Modal title={many ? `Delete ${messages.length} messages?` : "Delete message?"} onClose={onClose} width={400}>
       <p style={{ margin: "0 0 16px", color: "var(--text-2)" }}>
         {canEveryone
-          ? "You can delete this message just for yourself, or for everyone in this chat."
-          : "This message will be deleted from this device only."}
+          ? `You can delete ${many ? "these messages" : "this message"} just for yourself, or for everyone in this chat.`
+          : `${many ? "These messages" : "This message"} will be deleted from this device only.`}
       </p>
       <div className={s.deleteActions}>
         <Button variant="secondary" onClick={onClose}>

@@ -8,14 +8,17 @@ import s from "./chat.module.css";
 import { ChatHeader } from "./ChatHeader";
 import { Composer } from "./Composer";
 import { MessageList } from "./MessageList";
+import { PinnedBar, SelectionBar } from "./ChatBars";
 import { useChatActions } from "./useChatActions";
 import type { Conversation } from "@/lib/types";
+import { resolveChatColor } from "@/store/prefs";
 
 /** One open conversation: header + (timeline & composer | details panel). */
 export function ChatPane({ conversationId }: { conversationId: number }) {
   const conv = useChat((st) => st.conversations[conversationId]);
   const bucket = useChat((st) => st.messages[conversationId]);
   const loadMessages = useChat((st) => st.loadMessages);
+  const selecting = useUI((st) => st.selection?.conversationId === conversationId);
   const detailsOpen = useUI((st) => st.detailsOpen);
 
   // Snapshot of the read pointer when the chat was opened, for the
@@ -45,17 +48,21 @@ export function ChatPane({ conversationId }: { conversationId: number }) {
     };
   }, [conversationId, lastServerId]);
 
+  // Leaving a chat ends "Select messages" mode.
+  useEffect(() => () => useUI.getState().clearSelect(), [conversationId]);
+
   if (!conv) return null;
 
   return (
-    <div className={s.pane}>
+    <div className={s.pane} style={chatColorVars(conv.chat_color)}>
       <ChatHeader conv={conv} />
       {detailsOpen ? (
         <ConversationDetails conv={conv} />
       ) : (
         <>
+          {!!conv.pinned_messages?.length && <PinnedBar conv={conv} />}
           <MessageList conv={conv} readPointerAtOpen={readPointerAtOpen} />
-          {conv.is_blocked ? <BlockedBar conv={conv} /> : <Composer conv={conv} />}
+          {selecting ? <SelectionBar conv={conv} /> : conv.is_blocked ? <BlockedBar conv={conv} /> : <Composer conv={conv} />}
         </>
       )}
     </div>
@@ -77,4 +84,11 @@ function BlockedBar({ conv }: { conv: Conversation }) {
       </div>
     </div>
   );
+}
+
+/** A chat's own bubble colour overrides the app-wide one inside its pane. */
+export function chatColorVars(id: string | null | undefined): React.CSSProperties | undefined {
+  if (!id) return undefined;
+  const c = resolveChatColor(id);
+  return { "--bubble-out": c.solid, "--bubble-out-bg": c.background } as React.CSSProperties;
 }

@@ -117,6 +117,8 @@ def update_my_membership(
     member = svc.get_membership(db, conversation_id, me.id)
     fields = body.model_dump(exclude_unset=True)
     until = fields.pop("muted_until", None)
+    if "chat_color" in fields:
+        member.chat_color = fields.pop("chat_color") or None
     for field, value in fields.items():
         if value is not None:
             setattr(member, field, value)

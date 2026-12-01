@@ -2,6 +2,8 @@
 
 export type ISODate = string;
 
+export type WhileMuted = "none" | "mentions" | "calls" | "mentions_calls";
+
 export interface User {
   id: number;
   phone: string;
@@ -14,6 +16,8 @@ export interface User {
   last_seen_at: ISODate;
   is_contact: boolean;
   nickname: string | null;
+  /** Your private note about this contact. */
+  note?: string | null;
 }
 
 export interface Me extends Omit<User, "is_contact" | "nickname"> {
@@ -55,7 +59,8 @@ export type SystemEvent =
   | { event: "member_left"; actor_id: number; target_ids: number[] }
   | { event: "role_changed"; actor_id: number; target_ids: number[]; role: "admin" | "member" }
   | { event: "title_changed"; actor_id: number; title: string }
-  | { event: "timer_changed"; actor_id: number; seconds: number };
+  | { event: "timer_changed"; actor_id: number; seconds: number }
+  | { event: "message_pinned"; actor_id: number; message_id: number };
 
 export interface Message {
   id: number;
@@ -100,6 +105,14 @@ export interface Conversation {
   is_pinned: boolean;
   /** "Mark as unread": shows an unread dot until the chat is opened. */
   marked_unread?: boolean;
+  /** What still notifies while this chat is muted. */
+  while_muted?: WhileMuted;
+  /** Occasionally remind about unread messages while muted. */
+  unread_reminders?: boolean;
+  /** My bubble colour for this chat (palette id or "#rrggbb"); null = app-wide colour. */
+  chat_color?: string | null;
+  /** Pinned messages, most recently pinned first (up to 3). */
+  pinned_messages?: Message[];
   /** 1:1 chats: I have blocked the other person. */
   is_blocked?: boolean;
   is_archived: boolean;

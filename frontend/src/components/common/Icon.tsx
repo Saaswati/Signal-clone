@@ -163,6 +163,10 @@ const ICONS: Record<string, ReactNode> = {
       {P("M7.1 7.6A7.5 7.5 0 0 0 17.4 18.2 M9.3 6A7.5 7.5 0 0 1 19 15.6 M12 9.5v2 M10 3h4 M4 4l16 16")}
     </>
   ),
+  // Bell with a small sound mark ("While muted").
+  bellRing: P("M5.2 16.8h13.6c-1.3-1.3-1.9-2.6-1.9-4.4v-2.2a4.9 4.9 0 0 0-9.8 0v2.2c0 1.8-.6 3.1-1.9 4.4Z M10 19.6a2.2 2.2 0 0 0 4 0 M18.6 4.6a6 6 0 0 1 1.8 3.4"),
+  // Circular arrow ("Unread reminders").
+  refresh: P("M19 12a7 7 0 1 1-2.05-4.95 M17.2 3.8v3.6h-3.6"),
   alert: (
     <>
       <circle cx="12" cy="12" r="8.4" />

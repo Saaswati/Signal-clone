@@ -47,12 +47,24 @@ def _upgrade_schema() -> None:
             conn.execute(text("ALTER TABLE conversation_members ADD COLUMN muted_until DATETIME"))
         if "marked_unread" not in member_cols:
             conn.execute(text("ALTER TABLE conversation_members ADD COLUMN marked_unread BOOLEAN NOT NULL DEFAULT 0"))
+        if "chat_color" not in member_cols:
+            conn.execute(text("ALTER TABLE conversation_members ADD COLUMN chat_color VARCHAR(32)"))
+        if "while_muted" not in member_cols:
+            conn.execute(text("ALTER TABLE conversation_members ADD COLUMN while_muted VARCHAR(16) NOT NULL DEFAULT 'none'"))
+        if "unread_reminders" not in member_cols:
+            conn.execute(text("ALTER TABLE conversation_members ADD COLUMN unread_reminders BOOLEAN NOT NULL DEFAULT 0"))
+        contact_cols = {c["name"] for c in inspect(engine).get_columns("contacts")}
+        if "note" not in contact_cols:
+            conn.execute(text("ALTER TABLE contacts ADD COLUMN note VARCHAR(240)"))
         if "cleared_message_id" not in member_cols:
             conn.execute(text("ALTER TABLE conversation_members ADD COLUMN cleared_message_id INTEGER NOT NULL DEFAULT 0"))
         if "keep_muted_archived" not in user_cols:
             conn.execute(text("ALTER TABLE users ADD COLUMN keep_muted_archived BOOLEAN NOT NULL DEFAULT 0"))
         if "edited_at" not in cols:
             conn.execute(text("ALTER TABLE messages ADD COLUMN edited_at DATETIME"))
+        if "pinned_at" not in cols:
+            conn.execute(text("ALTER TABLE messages ADD COLUMN pinned_at DATETIME"))
+            conn.execute(text("ALTER TABLE messages ADD COLUMN pinned_by_id INTEGER REFERENCES users(id) ON DELETE SET NULL"))
         if "is_forwarded" not in cols:
             conn.execute(text("ALTER TABLE messages ADD COLUMN is_forwarded BOOLEAN NOT NULL DEFAULT 0"))
 

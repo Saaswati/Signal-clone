@@ -30,6 +30,7 @@ class UserPublic(BaseModel):
     last_seen_at: UTCDateTime
     is_contact: bool = False
     nickname: str | None = None
+    note: str | None = None
 
 
 class UserMe(UserPublic):
@@ -77,6 +78,7 @@ class ContactCreate(BaseModel):
     phone: str | None = None
     username: str | None = None
     nickname: str | None = Field(default=None, max_length=64)
+    note: str | None = Field(default=None, max_length=240)
 
 
 # ---------- Messages ----------
@@ -174,6 +176,11 @@ class ConversationOut(BaseModel):
     is_pinned: bool
     is_archived: bool
     marked_unread: bool = False
+    while_muted: Literal["none", "mentions", "calls", "mentions_calls"] = "none"
+    unread_reminders: bool = False
+    chat_color: str | None = None
+    # Pinned messages, most recently pinned first (max 3).
+    pinned_messages: list["MessageOut"] = Field(default_factory=list)
     # 1:1 chats: I have blocked the other person.
     is_blocked: bool = False
     unread_count: int
@@ -206,6 +213,10 @@ class MembershipUpdate(BaseModel):
     # With is_muted=true: when the mute ends. Omitted/null = muted "Always".
     muted_until: datetime | None = None
     marked_unread: bool | None = None
+    while_muted: Literal["none", "mentions", "calls", "mentions_calls"] | None = None
+    unread_reminders: bool | None = None
+    # Palette id or "#rrggbb"; "" resets to the app-wide colour.
+    chat_color: str | None = Field(default=None, pattern=r"^(|[a-z_]{2,24}|#[0-9a-fA-F]{6})$")
     is_pinned: bool | None = None
     is_archived: bool | None = None
 

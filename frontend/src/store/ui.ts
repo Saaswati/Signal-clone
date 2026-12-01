@@ -30,15 +30,14 @@ export type Modal =
   | { kind: "whatsNew" }
   | { kind: "chatColor" }
   | { kind: "lightbox"; url: string; name: string }
-  | { kind: "forward"; message: Message }
-  | { kind: "deleteMessage"; message: Message; canEveryone: boolean }
+  | { kind: "forward"; messages: Message[] }
+  | { kind: "deleteMessage"; messages: Message[]; canEveryone: boolean }
   | { kind: "storyPrivacy" }
   | { kind: "qrCode" }
   | { kind: "muteUntil"; conversationId: number }
   | { kind: "contactAbout"; userId: number }
   | { kind: "signalConnection"; userId: number }
   | { kind: "nickname"; userId: number }
-  | { kind: "notifications"; conversationId: number }
   | { kind: "addToGroup"; userId: number };
 
 export interface Toast {
@@ -48,6 +47,9 @@ export interface Toast {
   onClick?: () => void;
 }
 
+/** Sub-pages of the chat settings panel. */
+export type DetailsPage = "main" | "notifications" | "color";
+
 interface UIState {
   nav: NavTab;
   sidebar: SidebarView;
@@ -55,6 +57,13 @@ interface UIState {
   /** Mobile only: settings detail page is showing instead of the list. */
   settingsDetailOpen: boolean;
   detailsOpen: boolean;
+  /** Sub-page of the chat settings panel. */
+  detailsPage: DetailsPage;
+  /** "Select messages" mode: the chat and the picked message ids. */
+  selection: { conversationId: number; ids: number[] } | null;
+  startSelect: (conversationId: number, firstId?: number) => void;
+  toggleSelect: (id: number) => void;
+  clearSelect: () => void;
   searchQuery: string;
   unreadOnly: boolean;
   modal: Modal | null;
@@ -68,6 +77,7 @@ interface UIState {
   setSettingsSection: (s: SettingsSection) => void;
   closeSettingsDetail: () => void;
   setDetailsOpen: (open: boolean) => void;
+  setDetailsPage: (page: DetailsPage) => void;
   setSearchQuery: (q: string) => void;
   toggleUnreadOnly: () => void;
   openModal: (m: Modal) => void;
@@ -85,6 +95,15 @@ export const useUI = create<UIState>((set, get) => ({
   settingsSection: "general",
   settingsDetailOpen: false,
   detailsOpen: false,
+  detailsPage: "main",
+  selection: null,
+  startSelect: (conversationId, firstId) => set({ selection: { conversationId, ids: firstId ? [firstId] : [] } }),
+  toggleSelect: (id) => {
+    const sel = get().selection;
+    if (!sel) return;
+    set({ selection: { ...sel, ids: sel.ids.includes(id) ? sel.ids.filter((x) => x !== id) : [...sel.ids, id] } });
+  },
+  clearSelect: () => set({ selection: null }),
   searchQuery: "",
   unreadOnly: false,
   modal: null,
@@ -96,7 +115,8 @@ export const useUI = create<UIState>((set, get) => ({
   setSidebar: (sidebar) => set({ sidebar, nav: "chats" }),
   setSettingsSection: (settingsSection) => set({ settingsSection, settingsDetailOpen: true }),
   closeSettingsDetail: () => set({ settingsDetailOpen: false }),
-  setDetailsOpen: (detailsOpen) => set({ detailsOpen }),
+  setDetailsOpen: (detailsOpen) => set({ detailsOpen, detailsPage: "main" }),
+  setDetailsPage: (detailsPage) => set({ detailsPage }),
   setSearchQuery: (searchQuery) => set({ searchQuery }),
   toggleUnreadOnly: () => set({ unreadOnly: !get().unreadOnly }),
   openModal: (modal) => set({ modal }),

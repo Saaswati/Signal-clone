@@ -7,18 +7,23 @@ from ..models import Attachment, Contact, Message, User
 from ..schemas import AttachmentOut, MessageOut, ReactionOut, ReplyPreview, UserMe, UserPublic
 from .realtime import manager
 
-ContactMap = dict[int, str | None]  # contact user id -> nickname
+class ContactMap(dict[int, str | None]):
+    """contact user id -> nickname, plus the owner's private notes."""
+
+    def __init__(self, nicknames=(), notes: dict[int, str] | None = None):
+        super().__init__(nicknames)
+        self.notes: dict[int, str] = notes or {}
 
 
 def load_contact_map(db: Session, owner_id: int) -> ContactMap:
     rows = db.execute(
-        select(Contact.contact_id, Contact.nickname).where(Contact.owner_id == owner_id)
+        select(Contact.contact_id, Contact.nickname, Contact.note).where(Contact.owner_id == owner_id)
     ).all()
-    return {cid: nick for cid, nick in rows}
+    return ContactMap({cid: nick for cid, nick, _ in rows}, {cid: note for cid, _, note in rows if note})
 
 
 def user_public(user: User, contacts: ContactMap | None = None) -> UserPublic:
-    contacts = contacts or {}
+    contacts = contacts if contacts is not None else ContactMap()
     return UserPublic(
         id=user.id,
         phone=user.phone,
@@ -31,6 +36,7 @@ def user_public(user: User, contacts: ContactMap | None = None) -> UserPublic:
         last_seen_at=user.last_seen_at,
         is_contact=user.id in contacts,
         nickname=contacts.get(user.id),
+        note=getattr(contacts, "notes", {}).get(user.id),
     )
 
 

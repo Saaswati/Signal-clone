@@ -10,8 +10,10 @@ export type NotifyShow = "all" | "name" | "none";
 export type BadgeCount = "messages" | "chats";
 export type MediaQuality = "standard" | "high";
 
-/** Selectable bubble colours (Settings → Appearance → Chat color). */
-export const CHAT_COLORS: { id: string; name: string; value: string }[] = [
+/** Selectable bubble colours (Settings → Appearance → Chat color, and per
+ * chat in Chat settings → Chat color). `value` is a solid colour used for
+ * ticks and accents; gradient colours also carry a `gradient` background. */
+export const CHAT_COLORS: { id: string; name: string; value: string; gradient?: string }[] = [
   { id: "ultramarine", name: "Ultramarine", value: "#2c5be6" },
   { id: "crimson", name: "Crimson", value: "#cf163e" },
   { id: "vermilion", name: "Vermilion", value: "#c73f0a" },
@@ -25,7 +27,24 @@ export const CHAT_COLORS: { id: string; name: string; value: string }[] = [
   { id: "plum", name: "Plum", value: "#aa377a" },
   { id: "taupe", name: "Taupe", value: "#8f616a" },
   { id: "steel", name: "Steel", value: "#71717f" },
+  { id: "ember", name: "Ember", value: "#a8521f", gradient: "linear-gradient(180deg, #e57c1e 0%, #7a2c16 100%)" },
+  { id: "dusk", name: "Dusk", value: "#4d4f63", gradient: "linear-gradient(180deg, #2c2c3c 0%, #747792 100%)" },
+  { id: "bloom", name: "Bloom", value: "#a2369c", gradient: "linear-gradient(180deg, #f2507a 0%, #6a2be0 100%)" },
+  { id: "lagoon", name: "Lagoon", value: "#1f5f6e", gradient: "linear-gradient(180deg, #0b4a6a 0%, #3d8f8a 100%)" },
+  { id: "aurora", name: "Aurora", value: "#7c2fd0", gradient: "linear-gradient(180deg, #c62fe0 0%, #3a3ed6 100%)" },
+  { id: "meadow", name: "Meadow", value: "#2f7a55", gradient: "linear-gradient(180deg, #2a8a5c 0%, #3e6f4f 100%)" },
+  { id: "heather", name: "Heather", value: "#7a5fa0", gradient: "linear-gradient(180deg, #6c74c6 0%, #a8607c 100%)" },
+  { id: "harbor", name: "Harbor", value: "#3f73b5", gradient: "linear-gradient(180deg, #4b86cf 0%, #36609e 100%)" },
+  { id: "sunset", name: "Sunset", value: "#b84a2c", gradient: "linear-gradient(180deg, #d9662e 0%, #a8303a 100%)" },
 ];
+
+/** Resolve a palette id or custom "#rrggbb" to its solid colour and bubble
+ * background (falls back to Ultramarine for unknown ids). */
+export function resolveChatColor(id: string | null | undefined): { name: string; solid: string; background: string } {
+  if (id && /^#[0-9a-f]{6}$/i.test(id)) return { name: "Custom", solid: id, background: id };
+  const c = CHAT_COLORS.find((x) => x.id === id) ?? CHAT_COLORS[0];
+  return { name: c.name, solid: c.value, background: c.gradient ?? c.value };
+}
 
 export const ZOOM_LEVELS = [0.75, 0.9, 1, 1.25, 1.5];
 

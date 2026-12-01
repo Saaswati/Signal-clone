@@ -43,18 +43,53 @@ async function onIncoming(m: Message, meId: number) {
     return;
   }
   const conv = useChat.getState().conversations[m.conversation_id];
-  if (!conv || conv.is_muted) return;
+  if (!conv) return;
   const sender = useChat.getState().users[m.sender_id ?? 0];
   const senderName = sender?.nickname || sender?.display_name || "Someone";
+  const onOpen = () => {
+    useUI.getState().setNav("chats");
+    useChat.getState().select(m.conversation_id);
+  };
+
+  if (conv.is_muted) {
+    // Chat settings → Notifications → "While muted": mentions still notify.
+    const mentionsAllowed = conv.while_muted === "mentions" || conv.while_muted === "mentions_calls";
+    if (conv.type === "group" && mentionsAllowed && mentionsMe(m.body)) {
+      notifyIncoming({ sender: senderName, title: `${senderName} @ ${conv.title}`, body: m.body, onOpen });
+      return;
+    }
+    // "Unread reminders": at most one nudge per muted chat per hour.
+    if (conv.unread_reminders) {
+      const last = lastReminder.get(conv.id) ?? 0;
+      if (Date.now() - last > REMINDER_EVERY_MS) {
+        lastReminder.set(conv.id, Date.now());
+        const n = useChat.getState().conversations[conv.id]?.unread_count ?? 1;
+        notifyIncoming({ sender: conv.title, title: conv.title, body: `${n} unread message${n === 1 ? "" : "s"}`, onOpen });
+      }
+    }
+    return;
+  }
+
   notifyIncoming({
     sender: senderName,
     title: conv.type === "group" ? `${senderName} @ ${conv.title}` : conv.title,
     body: describeMessage(m, meId, useChat.getState().users),
-    onOpen: () => {
-      useUI.getState().setNav("chats");
-      useChat.getState().select(m.conversation_id);
-    },
+    onOpen,
   });
+}
+
+const REMINDER_EVERY_MS = 60 * 60_000;
+const lastReminder = new Map<number, number>();
+
+/** "@Aarav" / "@aarav.01" in a message counts as mentioning me. */
+function mentionsMe(body: string) {
+  const me = useAuth.getState().me;
+  if (!me || !body.includes("@")) return false;
+  const text = body.toLowerCase();
+  const handles = [me.display_name.split(" ")[0], me.display_name, me.username ?? ""]
+    .map((h) => h.trim().toLowerCase())
+    .filter(Boolean);
+  return handles.some((h) => text.includes(`@${h}`));
 }
 
 function handle(e: ServerEvent, meId: number) {

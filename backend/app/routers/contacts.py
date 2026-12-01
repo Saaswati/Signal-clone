@@ -7,7 +7,7 @@ from ..database import get_db
 from ..models import Contact, User
 from ..schemas import ContactCreate, UserPublic
 from ..services.security import get_current_user, normalize_phone
-from ..services.serializers import load_contact_map, user_public
+from ..services.serializers import ContactMap, load_contact_map, user_public
 
 router = APIRouter(prefix="/api/contacts", tags=["contacts"])
 
@@ -17,7 +17,7 @@ def list_contacts(me: User = Depends(get_current_user), db: Session = Depends(ge
     rows = db.scalars(
         select(Contact).where(Contact.owner_id == me.id).options(joinedload(Contact.contact))
     ).all()
-    contacts = {c.contact_id: c.nickname for c in rows}
+    contacts = ContactMap({c.contact_id: c.nickname for c in rows}, {c.contact_id: c.note for c in rows if c.note})
     users = sorted((c.contact for c in rows), key=lambda u: (contacts[u.id] or u.display_name).lower())
     return [user_public(u, contacts) for u in users]
 
@@ -39,8 +39,17 @@ def add_contact(body: ContactCreate, me: User = Depends(get_current_user), db: S
     if existing:
         if body.nickname is not None:
             existing.nickname = body.nickname.strip() or None
+        if body.note is not None:
+            existing.note = body.note.strip() or None
     else:
-        db.add(Contact(owner_id=me.id, contact_id=target.id, nickname=(body.nickname or "").strip() or None))
+        db.add(
+            Contact(
+                owner_id=me.id,
+                contact_id=target.id,
+                nickname=(body.nickname or "").strip() or None,
+                note=(body.note or "").strip() or None,
+            )
+        )
     db.commit()
     return user_public(target, load_contact_map(db, me.id))
 

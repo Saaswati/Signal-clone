@@ -1,6 +1,6 @@
 "use client";
 import { useEffect } from "react";
-import { CHAT_COLORS, usePrefs } from "@/store/prefs";
+import { resolveChatColor, usePrefs } from "@/store/prefs";
 
 /** Applies theme + message font size to <html>, following the OS theme
  * live when the preference is "system". */
@@ -26,8 +26,9 @@ export function ThemeController() {
   // Settings → Appearance → Chat color: recolours outgoing bubbles.
   const chatColor = usePrefs((s) => s.chatColor);
   useEffect(() => {
-    const c = CHAT_COLORS.find((x) => x.id === chatColor) ?? CHAT_COLORS[0];
-    document.documentElement.style.setProperty("--ultramarine", c.value);
+    const c = resolveChatColor(chatColor);
+    document.documentElement.style.setProperty("--ultramarine", c.solid);
+    document.documentElement.style.setProperty("--bubble-out-bg", c.background);
   }, [chatColor]);
 
   // Settings → Appearance → Zoom level (CSS zoom scales the whole UI).

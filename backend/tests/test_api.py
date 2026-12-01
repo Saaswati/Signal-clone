@@ -296,3 +296,62 @@ def test_block_and_unblock_direct_chat(client):
     assert client.delete(f"/api/users/{them['id']}/block", headers=auth(a_t)).status_code == 204
     assert client.get(url, headers=auth(a_t)).json()["is_blocked"] is False
     assert client.post(f"{url}/messages", json={"body": "hi again"}, headers=auth(a_t)).status_code in (200, 201)
+
+
+def test_nickname_note_and_notification_settings(client):
+    a_t, _ = login(client, "+15550000901", "Note Taker")
+    b_t, _ = login(client, "+15550000902", "Noted Person")
+    _, me = login(client, "+15550000901")
+    _, them = login(client, "+15550000902")
+    conv = client.post("/api/conversations/direct", json={"user_id": them["id"]}, headers=auth(a_t)).json()
+
+    saved = client.post(
+        "/api/contacts", json={"phone": them["phone"], "nickname": "Notey", "note": "met at the trek"}, headers=auth(a_t)
+    ).json()
+    assert saved["nickname"] == "Notey" and saved["note"] == "met at the trek"
+    peer = client.get(f"/api/conversations/{conv['id']}", headers=auth(a_t)).json()["peer"]
+    assert peer["note"] == "met at the trek"
+    # Clearing the note leaves the nickname alone.
+    assert client.post("/api/contacts", json={"phone": them["phone"], "note": ""}, headers=auth(a_t)).json()["nickname"] == "Notey"
+
+    r = client.patch(
+        f"/api/conversations/{conv['id']}/me", json={"while_muted": "calls", "unread_reminders": True}, headers=auth(a_t)
+    ).json()
+    assert r["while_muted"] == "calls" and r["unread_reminders"] is True
+    bad = client.patch(f"/api/conversations/{conv['id']}/me", json={"while_muted": "everything"}, headers=auth(a_t))
+    assert bad.status_code == 422
+
+
+def test_per_chat_color(client):
+    a_t, _ = login(client, "+15550000951", "Colour Fan")
+    b_t, them = login(client, "+15550000952", "Other")
+    conv = client.post("/api/conversations/direct", json={"user_id": them["id"]}, headers=auth(a_t)).json()
+    url = f"/api/conversations/{conv['id']}/me"
+    assert client.patch(url, json={"chat_color": "crimson"}, headers=auth(a_t)).json()["chat_color"] == "crimson"
+    assert client.patch(url, json={"chat_color": "#12abEF"}, headers=auth(a_t)).json()["chat_color"] == "#12abEF"
+    assert client.patch(url, json={"chat_color": "red; x"}, headers=auth(a_t)).status_code == 422
+    assert client.patch(url, json={"chat_color": ""}, headers=auth(a_t)).json()["chat_color"] is None
+    # The other member's view is unaffected.
+    assert client.get(f"/api/conversations/{conv['id']}", headers=auth(b_t)).json()["chat_color"] is None
+
+
+def test_pin_messages(client):
+    a_t, _ = login(client, "+15550000961", "Pinner")
+    b_t, them = login(client, "+15550000962", "Pin Friend")
+    conv = client.post("/api/conversations/direct", json={"user_id": them["id"]}, headers=auth(a_t)).json()
+    url = f"/api/conversations/{conv['id']}"
+    ids = [client.post(f"{url}/messages", json={"body": f"m{i}"}, headers=auth(a_t)).json()["id"] for i in range(4)]
+
+    assert client.put(f"/api/messages/{ids[0]}/pin", headers=auth(a_t)).status_code == 204
+    # Both members see it, and a system line was posted.
+    assert [m["id"] for m in client.get(url, headers=auth(b_t)).json()["pinned_messages"]] == [ids[0]]
+    sys_msgs = [m for m in client.get(f"{url}/messages", headers=auth(b_t)).json()["messages"] if m["kind"] == "system"]
+    assert sys_msgs[-1]["meta"]["event"] == "message_pinned" and sys_msgs[-1]["meta"]["message_id"] == ids[0]
+
+    # A fourth pin drops the oldest; newest first.
+    for i in ids[1:]:
+        client.put(f"/api/messages/{i}/pin", headers=auth(b_t))
+    assert [m["id"] for m in client.get(url, headers=auth(a_t)).json()["pinned_messages"]] == [ids[3], ids[2], ids[1]]
+
+    assert client.delete(f"/api/messages/{ids[3]}/pin", headers=auth(a_t)).status_code == 204
+    assert [m["id"] for m in client.get(url, headers=auth(a_t)).json()["pinned_messages"]] == [ids[2], ids[1]]

@@ -16,6 +16,7 @@ export function ChatHeader({ conv }: { conv: Conversation }) {
   const presence = useChat((st) => (conv.peer ? st.presence[conv.peer.id] : undefined));
   const select = useChat((st) => st.select);
   const detailsOpen = useUI((st) => st.detailsOpen);
+  const detailsPage = useUI((st) => st.detailsPage);
   const setDetailsOpen = useUI((st) => st.setDetailsOpen);
   const now = useNow();
   const menu = useMenu();
@@ -40,7 +41,7 @@ export function ChatHeader({ conv }: { conv: Conversation }) {
     { label: isGroup ? "Group settings" : "Chat settings", icon: "settings", onSelect: () => setDetailsOpen(true) },
     { label: "All media", icon: "image", soon: true },
     { label: "", divider: true },
-    { label: "Select messages", icon: "selectCircle", soon: true },
+    { label: "Select messages", icon: "selectCircle", onSelect: () => useUI.getState().startSelect(conv.id) },
     { label: "", divider: true },
     {
       label: "Mark as unread",
@@ -75,11 +76,19 @@ export function ChatHeader({ conv }: { conv: Conversation }) {
     ...(isGroup ? [{ label: "Leave group", icon: "logout" as const, onSelect: actions.confirmLeave }] : []),
   ];
 
-  // Signal: with chat settings open, the header is just a back arrow.
+  // Signal: with chat settings open, the header is just a back arrow
+  // (plus the sub-page title, e.g. "Notifications").
   if (detailsOpen) {
+    const sub = detailsPage === "notifications" ? "Notifications" : detailsPage === "color" ? "Chat Color" : null;
     return (
       <header className={`${s.header} ${s.headerBare}`}>
-        <IconButton icon="back" label="Back" size={22} onClick={() => setDetailsOpen(false)} />
+        <IconButton
+          icon="back"
+          label="Back"
+          size={22}
+          onClick={() => (sub ? useUI.getState().setDetailsPage("main") : setDetailsOpen(false))}
+        />
+        {sub && <h2 className={s.headerPageTitle}>{sub}</h2>}
       </header>
     );
   }

@@ -1,5 +1,5 @@
 /** Thin typed wrapper around the REST API. */
-import type { Attachment, Conversation, Me, Message, SearchResult, User } from "./types";
+import type { Attachment, Conversation, Me, Message, SearchResult, User, WhileMuted } from "./types";
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
 export const WS_URL = `${API_URL.replace(/^http/, "ws")}/ws`;
@@ -93,7 +93,7 @@ export const api = {
 
   // contacts
   contacts: () => request<User[]>("/api/contacts"),
-  addContact: (by: { phone?: string; username?: string; nickname?: string }) =>
+  addContact: (by: { phone?: string; username?: string; nickname?: string; note?: string }) =>
     request<User>("/api/contacts", { method: "POST", json: by }),
   removeContact: (userId: number) => request<void>(`/api/contacts/${userId}`, { method: "DELETE" }),
 
@@ -110,7 +110,16 @@ export const api = {
   ) => request<Conversation>(`/api/conversations/${id}`, { method: "PATCH", json: patch }),
   updateMembership: (
     id: number,
-    patch: { is_muted?: boolean; muted_until?: string | null; is_pinned?: boolean; is_archived?: boolean; marked_unread?: boolean },
+    patch: {
+      is_muted?: boolean;
+      muted_until?: string | null;
+      is_pinned?: boolean;
+      is_archived?: boolean;
+      marked_unread?: boolean;
+      while_muted?: WhileMuted;
+      unread_reminders?: boolean;
+      chat_color?: string;
+    },
   ) => request<Conversation>(`/api/conversations/${id}/me`, { method: "PATCH", json: patch }),
   /** "Delete" chat: clears the history for me only. */
   deleteChat: (id: number) => request<void>(`/api/conversations/${id}/messages`, { method: "DELETE" }),
@@ -137,6 +146,8 @@ export const api = {
   unreact: (messageId: number) => request<void>(`/api/messages/${messageId}/reaction`, { method: "DELETE" }),
   deleteMessage: (messageId: number, scope: "everyone" | "me" = "everyone") =>
     request<void>(`/api/messages/${messageId}?scope=${scope}`, { method: "DELETE" }),
+  pinMessage: (messageId: number) => request<void>(`/api/messages/${messageId}/pin`, { method: "PUT" }),
+  unpinMessage: (messageId: number) => request<void>(`/api/messages/${messageId}/pin`, { method: "DELETE" }),
   editMessage: (messageId: number, body: string) =>
     request<Message>(`/api/messages/${messageId}`, { method: "PATCH", json: { body } }),
   forwardMessage: (messageId: number, conversationIds: number[]) =>

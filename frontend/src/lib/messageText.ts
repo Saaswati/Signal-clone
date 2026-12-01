@@ -37,6 +37,8 @@ export function systemText(m: Message, meId: number, users: Users): string {
         : `${actor} revoked admin privileges from ${list(meta.target_ids, meId, users)}.`;
     case "title_changed":
       return `${actor} changed the group name to "${meta.title}".`;
+    case "message_pinned":
+      return `${actor} pinned a message.`;
     case "timer_changed":
       return meta.seconds
         ? `${actor} set the disappearing message timer to ${timerLabel(meta.seconds)}.`

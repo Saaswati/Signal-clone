@@ -118,6 +118,22 @@ def unreact(
     background.add_task(manager.send_many, svc.set_reaction(db, msg, me, None))
 
 
+@router.put("/messages/{message_id}/pin", status_code=status.HTTP_204_NO_CONTENT)
+def pin_message(
+    message_id: int, background: BackgroundTasks, me: User = Depends(get_current_user), db: Session = Depends(get_db)
+):
+    msg = _own_visible_message(db, message_id, me)
+    background.add_task(manager.send_many, svc.set_pinned(db, msg, me, True))
+
+
+@router.delete("/messages/{message_id}/pin", status_code=status.HTTP_204_NO_CONTENT)
+def unpin_message(
+    message_id: int, background: BackgroundTasks, me: User = Depends(get_current_user), db: Session = Depends(get_db)
+):
+    msg = _own_visible_message(db, message_id, me)
+    background.add_task(manager.send_many, svc.set_pinned(db, msg, me, False))
+
+
 @router.patch("/messages/{message_id}", response_model=MessageOut)
 def edit_message(
     message_id: int,
