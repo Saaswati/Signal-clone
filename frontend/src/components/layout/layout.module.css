@@ -217,4 +217,8 @@
   .app[data-view="main"] .rail {
     display: none;
   }
+  /* The rail is the bottom tab bar here; keep content clear of the notch. */
+  .app {
+    padding-top: env(safe-area-inset-top);
+  }
 }

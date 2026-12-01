@@ -39,6 +39,7 @@ def user_me(user: User) -> UserMe:
         **user_public(user).model_dump(exclude={"is_contact", "nickname"}),
         read_receipts_enabled=user.read_receipts_enabled,
         typing_indicators_enabled=user.typing_indicators_enabled,
+        keep_muted_archived=user.keep_muted_archived,
         created_at=user.created_at,
     )
 
@@ -84,5 +85,7 @@ def message_out(msg: Message, viewer_id: int, status: str | None = None) -> Mess
         created_at=msg.created_at,
         expires_at=msg.expires_at,
         deleted=deleted,
+        edited_at=None if deleted else msg.edited_at,
+        is_forwarded=msg.is_forwarded,
         status=(status or "sent") if is_own else None,
     )

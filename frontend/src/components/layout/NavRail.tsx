@@ -11,7 +11,7 @@ import s from "./layout.module.css";
 
 const TABS: { id: NavTab; icon: IconName; activeIcon: IconName; label: string }[] = [
   { id: "chats", icon: "chat", activeIcon: "chatFill", label: "Chats" },
-  { id: "calls", icon: "phone", activeIcon: "phone", label: "Calls" },
+  { id: "calls", icon: "phone", activeIcon: "phoneFill", label: "Calls" },
   { id: "stories", icon: "stories", activeIcon: "storiesFill", label: "Stories" },
 ];
 
@@ -30,7 +30,8 @@ export function NavRail({ unread }: { unread: number }) {
         className={`${s.railBtn} ${active ? s.railBtnActive : ""}`}
         onClick={() => setNav(id)}
         aria-label={label}
-        title={expanded ? undefined : label}
+        data-tip={expanded ? undefined : label}
+        data-tip-pos="right"
         aria-current={active ? "page" : undefined}
       >
         <span className={s.railIcon}>

@@ -9,7 +9,7 @@ from ..models import Contact, ConversationMember, Message, User
 from ..schemas import MessageSearchHit, SearchResult
 from ..services.conversations import list_for_user
 from ..services.security import get_current_user
-from ..services.messages import MESSAGE_LOAD_OPTIONS, compute_statuses, not_expired
+from ..services.messages import MESSAGE_LOAD_OPTIONS, compute_statuses, not_expired, not_hidden
 from ..services.serializers import load_contact_map, message_out, user_public
 
 router = APIRouter(prefix="/api/search", tags=["search"])
@@ -59,6 +59,7 @@ def search(
             Message.kind == "text",
             Message.deleted_at.is_(None),
             not_expired(),
+            not_hidden(me.id),
             Message.body.ilike(f"%{needle}%"),
         )
         .order_by(Message.id.desc())

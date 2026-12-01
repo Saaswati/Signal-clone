@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from ..models import Contact, Conversation, ConversationMember, Message, User
 from ..schemas import ConversationOut, GroupCreate, MemberOut
-from .messages import MESSAGE_LOAD_OPTIONS, compute_statuses, create_system_message, not_expired
+from .messages import MESSAGE_LOAD_OPTIONS, compute_statuses, create_system_message, not_expired, not_hidden
 from .serializers import ContactMap, load_contact_map, message_out, user_public
 
 
@@ -132,6 +132,7 @@ def build_conversations(db: Session, viewer: User, convs: list[Conversation]) ->
                 Message.sender_id != viewer.id,
                 Message.deleted_at.is_(None),
                 not_expired(),
+                not_hidden(viewer.id),
             )
             .group_by(Message.conversation_id)
         ).all()
@@ -139,7 +140,7 @@ def build_conversations(db: Session, viewer: User, convs: list[Conversation]) ->
 
     last_ids = db.scalars(
         select(func.max(Message.id))
-        .where(Message.conversation_id.in_(conv_ids), not_expired())
+        .where(Message.conversation_id.in_(conv_ids), not_expired(), not_hidden(viewer.id))
         .group_by(Message.conversation_id)
     ).all()
     last_msgs = {

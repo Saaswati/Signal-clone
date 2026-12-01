@@ -91,21 +91,15 @@
 .itemValue {
   color: var(--text-2);
   font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 .danger {
   color: var(--danger);
 }
 .danger .itemIcon {
   color: var(--danger);
-}
-.select {
-  border: 0;
-  background: transparent;
-  color: var(--text-2);
-  font-size: 13px;
-  outline: none;
-  cursor: pointer;
-  text-align: right;
 }
 .member {
   display: flex;

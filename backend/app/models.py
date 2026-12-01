@@ -8,6 +8,7 @@ users ──< conversation_members >── conversations
 conversations ──< messages ──< message_receipts   one receipt row per recipient
                          ├──< reactions            max one reaction per user per message
                          ├──< attachments
+                         ├──< hidden_messages      "delete for me", per user
                          └── reply_to (self FK)    quoted replies
 
 Direct and group chats share the same `conversations` table; `type`
@@ -52,6 +53,8 @@ class User(Base):
     # Privacy settings. These are enforced server-side, like Signal does.
     read_receipts_enabled: Mapped[bool] = mapped_column(Boolean, default=True)
     typing_indicators_enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Settings → Chats: muted chats stay archived when new messages arrive.
+    keep_muted_archived: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     last_seen_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
@@ -167,6 +170,9 @@ class Message(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     expires_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, index=True)
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # Set when the sender edits the text (Signal shows "Edited").
+    edited_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    is_forwarded: Mapped[bool] = mapped_column(Boolean, default=False)
 
     sender: Mapped[User | None] = relationship(foreign_keys=[sender_id])
     reply_to: Mapped["Message | None"] = relationship(remote_side=[id])
@@ -197,6 +203,19 @@ class MessageReceipt(Base):
     read_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
     message: Mapped[Message] = relationship(back_populates="receipts")
+
+
+class HiddenMessage(Base):
+    """"Delete for me": the message stays for everyone else, but is hidden
+    from this one user's history, previews, unread counts and search."""
+
+    __tablename__ = "hidden_messages"
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    message_id: Mapped[int] = mapped_column(
+        ForeignKey("messages.id", ondelete="CASCADE"), primary_key=True
+    )
+    hidden_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
 
 class Reaction(Base):

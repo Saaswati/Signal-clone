@@ -481,6 +481,10 @@
 .actionsOpen {
   opacity: 1;
 }
+/* Own messages: "⋯ reply ♡+" left of the bubble; incoming mirror it. */
+.rowOut .actions {
+  flex-direction: row-reverse;
+}
 .actionBtn {
   width: 30px;
   height: 30px;
@@ -488,7 +492,25 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--text-2);
+  color: var(--text-1);
+}
+@media (hover: none) {
+  .actions {
+    display: none;
+  }
+}
+.edited {
+  margin-right: 2px;
+}
+.forwarded {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 16px;
+  font-style: italic;
+  opacity: 0.8;
+  margin-bottom: 2px;
 }
 .actionBtn:hover {
   background: var(--bg-hover);
@@ -500,10 +522,10 @@
   z-index: 160;
   display: flex;
   align-items: center;
-  gap: 2px;
-  padding: 6px;
+  gap: 0;
+  padding: 4px;
   border-radius: 28px;
-  background: var(--bg-elevated);
+  background: var(--picker-bg);
   box-shadow: var(--shadow-pop);
   animation: pop-in 0.12s ease-out;
 }
@@ -521,6 +543,20 @@
 }
 .pickerEmojiOn {
   background: var(--ultramarine-light);
+}
+.pickerMore {
+  width: 30px;
+  height: 30px;
+  margin: 0 5px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--picker-more-bg);
+  color: var(--text-1);
+}
+.pickerMore:hover {
+  filter: brightness(1.15);
 }
 
 /* ---------- Typing ---------- */
@@ -651,17 +687,21 @@
 .sendBtn:hover {
   filter: brightness(1.1);
 }
-.replyBox {
-  margin: 6px 6px 0;
-  padding: 6px 8px 6px 12px;
-  border-radius: 14px;
-  border-left: 4px solid var(--ultramarine);
-  background: var(--bg-chat);
+/* Full-width bar above the composer (reply / edit), sampled from Signal. */
+.replyBar {
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  font-size: 13px;
-  line-height: 18px;
+  margin: 0 0 10px;
+  padding: 6px 36px 7px 12px;
+  border-radius: 8px;
+  background: var(--reply-bar-bg);
+  color: var(--reply-bar-text);
+  box-shadow: inset 4px 0 0 var(--ultramarine);
+  font-size: 14px;
+  line-height: 20px;
+  animation: pop-in 0.1s ease-out;
 }
 .replyBody {
   flex: 1;
@@ -676,7 +716,22 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--text-2);
+}
+.replyClose {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+}
+.replyClose:hover {
+  background: rgba(0, 0, 0, 0.65);
 }
 .staged {
   display: flex;
@@ -720,29 +775,10 @@
   justify-content: center;
   z-index: 1;
 }
-.emojiPanel {
+.emojiAnchor {
   position: absolute;
-  bottom: 64px;
-  left: 16px;
-  width: 320px;
-  max-width: calc(100% - 32px);
-  padding: 10px;
-  border-radius: 12px;
-  background: var(--bg-elevated);
-  box-shadow: var(--shadow-pop);
-  display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  gap: 2px;
-  z-index: 5;
-  animation: pop-in 0.12s ease-out;
-}
-.emojiPanel button {
-  font-size: 22px;
-  height: 36px;
-  border-radius: 8px;
-}
-.emojiPanel button:hover {
-  background: var(--bg-hover);
+  bottom: calc(100% - 4px);
+  left: 12px;
 }
 .readonlyNote {
   text-align: center;
@@ -770,6 +806,10 @@
   .mobileBack {
     display: inline-flex;
   }
+  /* The search box lives in the (hidden) chat list on phones. */
+  .hideMobile {
+    display: none !important;
+  }
   .header {
     padding: 0 6px 0 12px;
   }
@@ -781,6 +821,26 @@
   }
   .composer {
     padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
+  }
+  .composerBtn,
+  .sendBtn {
+    width: 40px;
+    height: 40px;
+  }
+  .textarea {
+    font-size: 16px; /* stops iOS zooming into the composer */
+  }
+  .replyClose {
+    width: 26px;
+    height: 26px;
+  }
+  .picker {
+    max-width: calc(100vw - 16px);
+  }
+  .pickerEmoji {
+    width: 38px;
+    height: 38px;
+    font-size: 24px;
   }
   .actions {
     display: none;

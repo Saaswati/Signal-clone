@@ -56,13 +56,18 @@ A functional clone of the Signal messenger: phone-number onboarding, a conversat
 | **Add / remove members (admin controls)** | Admin-only add/remove/promote/demote, enforced server-side. Members can leave; the group always keeps an admin. Each change posts a system message ("Priya added Rohan.") |
 
 ### Signal experience
-- Three-column desktop layout: **nav rail** (Chats / Calls / Stories / Settings / profile) → **list** → **chat pane**.
+- Three-column desktop layout: **nav rail** (Chats / Calls / Stories, Settings at the bottom) → **list** → **chat pane**.
 - Message **bubble clustering** with tight inner corners, metadata collapsed onto the last bubble of a cluster, **jumbo emoji** for emoji-only messages, linkified URLs.
 - **"N Unread messages"** divider; the chat opens there. **Conversation hero** at the top of every chat.
 - **Chat settings panel** (click the header): disappearing timer, mute, pin, safety number (mocked), contacts, members, leave group.
-- Hover actions on messages (react / reply / more) plus a right-click **context menu**: Reply, React, Copy text, Info, Delete for everyone.
+- **Message actions exactly like Signal Desktop.** Hovering a message shows `⋯`, reply and heart-with-plus. The heart opens the reaction bar (❤️ 👍 👎 😂 😮 😢 plus `⋯` for the full emoji panel). The `⋯` menu holds **Forward** (pick one or more chats; attachments are copied), **Edit** (your own messages, within 24 h; everyone sees the new text live, marked *Edited*; `↑` in an empty composer edits your last message), Select *(coming soon)*, **Copy text**, Pin *(coming soon)*, **Info** and **Delete** (*Delete for me* or *Delete for everyone*). The same menu opens on right-click, or on **long-press** on touch screens.
+- **Reply bar** above the composer, like Signal's: full-width, tinted with your chat colour, with a round ✕. **Drafts** show in the chat list as *Draft: …*, or *Draft: (quote)* when only a reply is pending.
+- **Calls tab:** *New Call* contact picker with voice/video buttons, working search, *Filter by missed* (empty state + *Clear filter*), *Clear call history*. Calling itself is a placeholder.
+- **Stories tab:** *My Story* row, the + menu (*Photo or video* / *Text story*), working search, and the **Story privacy** dialog (viewer count from your real contacts, View receipts toggle, a working *Turn off stories*). Posting stories is a placeholder.
+- **New chat** panel and chat-list `⋯` menu match Signal: *View Archive*, *Add chat folder*, and a *Notification profile* submenu that links to Settings.
+- **Signal-style tooltips** on every icon button (mouse only; never shown on touch screens).
 - **Toasts** for confirmations and incoming messages (click to open); optional desktop notifications and sound.
-- **Settings, matched to Signal Desktop screenshots** (colours sampled pixel-for-pixel, spacing measured from 2× captures): Account, Donate, General, Appearance, Chats, Calls, Notifications, Privacy, Data usage, Backups. These work: theme, **chat (bubble) colour**, **zoom level**, text size, spell check, Enter-to-send, notification on/off and content, reaction notifications, push and in-chat sounds, badge count rules, **read receipts and typing indicators (server-enforced)**, default disappearing timer for new groups, turning Stories off (hides the tab), mic/camera permission prompts and *Delete data*.
+- **Settings, matched to Signal Desktop screenshots** (colours sampled pixel-for-pixel, spacing measured from 2× captures): Account, Donate, General, Appearance, Chats, Calls, Notifications, Privacy, Data usage, Backups. These work: theme, **chat (bubble) colour**, **zoom level**, spell check, **keep muted chats archived** (stored on the server), **convert typed emoticons** (`:-)` → 🙂), **emoji skin tone** (applies to the reaction bar and emoji panel), **export chat history** (a JSON download from the server), import contacts (re-sync), a **QR code** of your username (scanning it opens your profile), notification on/off and content, reaction notifications, push and in-chat sounds, badge count rules, **read receipts and typing indicators (server-enforced)**, default disappearing timer for new groups, turning Stories off (hides the tab), mic/camera permission prompts and *Delete data*.
 
 ### Placeholders ("Coming soon")
 Voice/video calls, Stories, Linked devices, group links, blocking. End-to-end encryption is **simulated**: the UI shows the lock notices and a mock safety number, but messages are stored in plain text.
@@ -71,14 +76,15 @@ Voice/video calls, Stories, Linked devices, group links, blocking. End-to-end en
 | Bonus | Notes |
 |---|---|
 | Attachments | Images (inline preview + lightbox) and files (download card). Attach with the paperclip, paste, or drag & drop. 10 MB limit |
-| Reactions | Signal's 6 default emoji, one reaction per user per message (DB-enforced), live sync |
+| Reactions | Signal's 6 default emoji plus a full categorised emoji panel; one reaction per user per message (DB-enforced), live sync |
+| Edit, forward, delete for me | Edit within 24 h (live to everyone, "Edited" label); forward to several chats at once; "Delete for me" hides a message only for you (`hidden_messages` table) |
 | Reply / quote | Quote block in the bubble; clicking it scrolls to the original |
 | Disappearing messages (functional) | Per-chat timer (30s to 4 weeks). A background worker purges expired rows every 5s and notifies clients, which also hide expired messages locally |
 | Dark mode | System / Light / Dark, no flash on load (theme applied before paint) |
-| Responsive | Phone layout: one column at a time with a bottom tab bar and back buttons |
+| Responsive | Phones (tested at 360–430 px), tablets and desktop. One column at a time with a bottom tab bar; long-press for message actions; menus and dialogs become bottom sheets; 40 px+ tap targets; the composer stays above the on-screen keyboard; safe-area insets for notches |
 | Keyboard shortcuts | See Help → Keyboard shortcuts (`Ctrl/⌘ + /`) |
 
-**Keyboard shortcuts:** `Ctrl/⌘+Alt+N` new chat · `Ctrl/⌘+Alt+G` new group · `Ctrl/⌘+F` search · `Alt+↑/↓` previous/next chat · `Ctrl/⌘+Alt+D` chat details · `Ctrl/⌘+Alt+M` mute · `Ctrl/⌘+U` attach · `Ctrl/⌘+,` settings · `Esc` cancel reply / close panel. (Signal Desktop uses `Ctrl+N`, but browsers reserve it, so creation shortcuts add `Alt`.)
+**Keyboard shortcuts:** `Ctrl/⌘+Alt+N` new chat · `Ctrl/⌘+Alt+G` new group · `Ctrl/⌘+F` search in the current tab (Chats, Calls or Stories) · `↑` edit your last message · `Alt+↑/↓` previous/next chat · `Ctrl/⌘+Alt+D` chat details · `Ctrl/⌘+Alt+M` mute · `Ctrl/⌘+U` attach · `Ctrl/⌘+,` settings · `Esc` cancel reply or edit / close panel. (Signal Desktop uses `Ctrl+N`, but browsers reserve it, so creation shortcuts add `Alt`.)
 
 ---
 
@@ -180,18 +186,21 @@ erDiagram
     users ||--o{ message_receipts : "receives"
     messages ||--o{ reactions : "has"
     messages ||--o{ attachments : "carries"
+    messages ||--o{ hidden_messages : "deleted for me"
+    users ||--o{ hidden_messages : "hides"
     messages |o--o{ messages : "reply_to"
 ```
 
 | Table | Key columns | Constraints & notes |
 |---|---|---|
-| **users** | `phone` (unique, E.164), `username` (unique, nullable), `display_name`, `about`, `avatar_color`, `avatar_url`, `read_receipts_enabled`, `typing_indicators_enabled`, `last_seen_at` | Privacy flags live on the user because the server enforces them |
+| **users** | `phone` (unique, E.164), `username` (unique, nullable), `display_name`, `about`, `avatar_color`, `avatar_url`, `read_receipts_enabled`, `typing_indicators_enabled`, `keep_muted_archived`, `last_seen_at` | Settings the server must act on live here; purely cosmetic preferences stay on the device |
 | **auth_sessions** | `user_id` → users, `token_hash` (unique), `expires_at` | One row per device login; the raw token is never stored |
 | **contacts** | `owner_id` → users, `contact_id` → users, `nickname` | `UNIQUE(owner_id, contact_id)`, `CHECK(owner_id <> contact_id)`. Directed edge, like a personal address book |
 | **conversations** | `type` (`direct`/`group`), `title`, `description`, `avatar_color`, `direct_key` (unique), `disappearing_seconds`, `last_activity_at` (indexed) | `direct_key = "<lo_id>:<hi_id>"` guarantees **one** 1:1 chat per pair. Note to Self is `"<id>:<id>"` with one member |
 | **conversation_members** | `conversation_id`, `user_id`, `role` (`admin`/`member`), `last_read_message_id`, `is_muted`, `is_pinned`, `is_archived` | `UNIQUE(conversation_id, user_id)`, `CHECK(role IN …)`. Per-user chat state lives here, not on the conversation |
-| **messages** | `conversation_id`, `sender_id` (null for system), `client_id`, `kind` (`text`/`system`), `body`, `meta` (JSON), `reply_to_id` (self-FK), `expires_at` (indexed), `deleted_at` | `UNIQUE(sender_id, client_id)` for idempotent sends; composite index `(conversation_id, id)` serves pagination |
+| **messages** | `conversation_id`, `sender_id` (null for system), `client_id`, `kind` (`text`/`system`), `body`, `meta` (JSON), `reply_to_id` (self-FK), `expires_at` (indexed), `deleted_at`, `edited_at`, `is_forwarded` | `UNIQUE(sender_id, client_id)` for idempotent sends; composite index `(conversation_id, id)` serves pagination |
 | **message_receipts** | PK(`message_id`, `user_id`), `delivered_at`, `read_at` | One row per recipient; sender status is **derived** from these |
+| **hidden_messages** | PK(`user_id`, `message_id`), `hidden_at` | "Delete for me". Excluded from that user's history, previews, unread counts, search and export |
 | **reactions** | `message_id`, `user_id`, `emoji` | `UNIQUE(message_id, user_id)`: one reaction per person, as in Signal |
 | **attachments** | `uploader_id`, `message_id` (nullable until sent), `file_name`, `mime_type`, `size_bytes`, `storage_name` (unique random) | Upload-then-attach, so a large upload never blocks the send |
 
@@ -233,7 +242,10 @@ Interactive docs: **`/docs`** (Swagger) and **`/redoc`**. Every endpoint except 
 | POST | `/api/conversations/{id}/messages` | `{body, client_id, reply_to_id?, attachment_ids?}` |
 | POST | `/api/conversations/{id}/read` | `{message_id}`: advance the read pointer, emit read receipts |
 | PUT / DELETE | `/api/messages/{id}/reaction` | Set (`{emoji}`) / remove my reaction |
-| DELETE | `/api/messages/{id}` | Delete for everyone (sender only) |
+| PATCH | `/api/messages/{id}` | `{body}`: edit your own message (within 24 h) |
+| POST | `/api/messages/{id}/forward` | `{conversation_ids}`: send a copy to each chat (attachments are copied) |
+| DELETE | `/api/messages/{id}?scope=everyone\|me` | `everyone` (default, sender only) tombstones it; `me` hides it just for you |
+| GET | `/api/users/me/export` | Settings → Chats → Export: JSON of all your chats (no disappearing messages) |
 | POST | `/api/attachments` | Upload a file → `{id, url, …}` to reference when sending |
 | GET | `/api/search?q=` | `{conversations, contacts, messages}` |
 | WS | `/ws?token=` | Real-time channel (below) |
@@ -252,6 +264,8 @@ Errors use standard status codes with `{"detail": "..."}`. Non-members get **404
 | `message.status` | `{conversation_id, updates:[{id,status}]}` | The sender only |
 | `message.reactions` | `{conversation_id, message_id, reactions}` | All members |
 | `message.deleted` / `message.expired` | ids | All members |
+| `message.edited` | `{conversation_id, message_id, body, edited_at}` | All members |
+| `message.hidden` | `{conversation_id, message_ids}` | Only you (your other tabs/devices) |
 | `conversation.changed` / `conversation.removed` | `{conversation_id}` | Affected members (the client re-fetches the conversation) |
 | `conversation.read` | `{conversation_id, message_id}` | The reader's other tabs/devices (keeps badges in sync) |
 | `typing` | `{conversation_id, user_id, is_typing}` | Other members |
@@ -287,7 +301,8 @@ The client reconnects with exponential backoff (1s up to 15s). On every reconnec
 - **Removed members lose access** to the group and its history in this clone.
 - **User discovery is exact-match only.** You find people by their full phone number or username, not by browsing a directory, to prevent account enumeration (Signal works the same way). Search covers your chats and contacts.
 - **Uploads go to local disk.** On hosts with ephemeral storage (Render free tier) they are wiped on redeploy, along with the SQLite file. `AUTO_SEED` restores the demo data automatically. Attach a persistent disk (or use S3) for durability.
-- Calls, stories, linked devices, group links and blocking are "Coming soon" placeholders, as the brief allows.
+- Calls, stories, linked devices, group links and blocking are "Coming soon" placeholders, as the brief allows. The Calls and Stories tabs are built out (pickers, search, filters, privacy dialog) so only the actual call or story is missing. *Select* and *Pin* in the message menu, chat folders and notification profiles are placeholders too.
+- **Schema upgrades:** on startup the backend adds new columns to an existing SQLite file (a small forward-only migration), so an older local database keeps working.
 - Signal's logo and artwork are not reproduced: the welcome screen uses a plain chat-bubble mark, and all icons are hand-drawn SVG paths that match the shape, size and stroke of Signal Desktop's. Inter is self-hosted via `@fontsource-variable/inter` (no Google Fonts dependency).
 
 ---

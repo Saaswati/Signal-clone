@@ -25,6 +25,7 @@ from sqlalchemy.orm import Session, selectinload
 from ..config import MAX_MESSAGE_LENGTH
 from ..models import (
     Attachment,
+    HiddenMessage,
     Conversation,
     ConversationMember,
     Message,
@@ -47,6 +48,14 @@ MESSAGE_LOAD_OPTIONS = (
 
 def not_expired():
     return or_(Message.expires_at.is_(None), Message.expires_at > utcnow())
+
+
+def not_hidden(user_id: int):
+    """Exclude messages this user deleted "for me"."""
+    return Message.id.not_in(select(HiddenMessage.message_id).where(HiddenMessage.user_id == user_id))
+
+
+EDIT_WINDOW = timedelta(hours=24)  # Signal allows edits for 24 hours
 
 
 def member_ids(db: Session, conversation_id: int) -> list[int]:
@@ -123,7 +132,7 @@ def _status_events(db: Session, message_ids: set[int]) -> list[Event]:
 
 # ---------------------------------------------------------------- create
 def create_message(
-    db: Session, conv: Conversation, sender: User, data: SendMessage
+    db: Session, conv: Conversation, sender: User, data: SendMessage, *, forwarded: bool = False
 ) -> tuple[Message, list[Event]]:
     # Idempotent retries: same (sender, client_id) returns the stored message.
     if data.client_id:
@@ -168,6 +177,7 @@ def create_message(
         kind="text",
         body=body,
         reply_to_id=data.reply_to_id,
+        is_forwarded=forwarded,
         created_at=now,
         expires_at=now + timedelta(seconds=conv.disappearing_seconds)
         if conv.disappearing_seconds
@@ -189,10 +199,15 @@ def create_message(
         .where(ConversationMember.conversation_id == conv.id, ConversationMember.user_id == sender.id)
         .values(last_read_message_id=msg.id)
     )
-    # A new message un-archives the chat for everyone, like Signal.
+    # A new message un-archives the chat, like Signal — except muted chats
+    # of people who turned on "Keep muted chats archived".
+    keeps_archived = select(User.id).where(User.keep_muted_archived.is_(True))
     db.execute(
         update(ConversationMember)
-        .where(ConversationMember.conversation_id == conv.id)
+        .where(
+            ConversationMember.conversation_id == conv.id,
+            or_(ConversationMember.is_muted.is_(False), ConversationMember.user_id.not_in(keeps_archived)),
+        )
         .values(is_archived=False)
     )
     db.commit()
@@ -319,6 +334,48 @@ def delete_for_everyone(db: Session, msg: Message) -> list[Event]:
             member_ids(db, msg.conversation_id),
             {"type": "message.deleted", "conversation_id": msg.conversation_id, "message_id": msg.id},
         )
+    ]
+
+
+def edit_message(db: Session, msg: Message, editor: User, body: str) -> list[Event]:
+    """Sender-only text edit within the edit window. Everyone in the chat
+    receives the new text live; the bubble then shows "Edited"."""
+    if msg.sender_id != editor.id:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "You can only edit your own messages")
+    if msg.kind != "text" or msg.deleted_at is not None:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "This message can't be edited")
+    if utcnow() - msg.created_at > EDIT_WINDOW:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Messages can only be edited for 24 hours")
+    body = body.strip()
+    if not body and not msg.attachments:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Message is empty")
+    if body == msg.body:
+        return []
+    msg.body = body
+    msg.edited_at = utcnow()
+    db.commit()
+    return [
+        (
+            member_ids(db, msg.conversation_id),
+            {
+                "type": "message.edited",
+                "conversation_id": msg.conversation_id,
+                "message_id": msg.id,
+                "body": msg.body,
+                "edited_at": msg.edited_at.isoformat() + "Z",
+            },
+        )
+    ]
+
+
+def hide_for_me(db: Session, msg: Message, user: User) -> list[Event]:
+    """"Delete for me". Only this user's other tabs/devices are told."""
+    exists = db.get(HiddenMessage, (user.id, msg.id))
+    if exists is None:
+        db.add(HiddenMessage(user_id=user.id, message_id=msg.id))
+        db.commit()
+    return [
+        ([user.id], {"type": "message.hidden", "conversation_id": msg.conversation_id, "message_ids": [msg.id]})
     ]
 
 

@@ -22,6 +22,8 @@ function ConversationRowImpl({ conv, selected, onSelect }: Props) {
   const users = useChat((st) => st.users);
   const typingMap = useChat((st) => st.typing[conv.id]);
   const peerPresence = useChat((st) => (conv.peer ? st.presence[conv.peer.id] : undefined));
+  const draftText = useChat((st) => (st.editing[conv.id] ? "" : (st.drafts[conv.id] ?? "").trim()));
+  const hasQuote = useChat((st) => !!st.replyTo[conv.id]);
   const now = useNow();
 
   const typers = Object.keys(typingMap ?? {}).map(Number);
@@ -29,8 +31,17 @@ function ConversationRowImpl({ conv, selected, onSelect }: Props) {
   const unread = conv.unread_count > 0;
   const mine = m && m.kind === "text" && m.sender_id === meId;
 
+  const hasDraft = !!draftText || hasQuote;
   let preview: React.ReactNode = null;
-  if (typers.length) {
+  if (hasDraft && !typers.length) {
+    // Signal: "Draft: <text>", or "Draft: (quote)" when only a reply is pending.
+    preview = (
+      <>
+        <span className={s.draftLabel}>Draft: </span>
+        {draftText || "(quote)"}
+      </>
+    );
+  } else if (typers.length) {
     const who = conv.type === "group" ? `${firstName(nameOf(typers[0], meId, users))} is ` : "";
     preview = <span className={s.typingText}>{who}typing…</span>;
   } else if (m) {
@@ -67,7 +78,7 @@ function ConversationRowImpl({ conv, selected, onSelect }: Props) {
           <span className={`${s.rowPreview} ${unread ? s.rowPreviewUnread : ""}`}>{preview}</span>
           {conv.is_pinned && !unread && <Icon name="pin" size={14} className={s.pinIcon} />}
           {/* Signal shows the delivery status on the right, under the time */}
-          {!unread && mine && m?.status && !typers.length && (
+          {!unread && mine && m?.status && !typers.length && !hasDraft && (
             <span className={s.statusWrap}>
               <StatusIcon status={m.status} size={13} />
             </span>

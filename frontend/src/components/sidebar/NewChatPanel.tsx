@@ -1,16 +1,19 @@
 "use client";
-/** "New chat": pick a contact, find someone by number/username, start a group. */
+/** "New chat", laid out like Signal Desktop: search, New group / Find by
+ * username / Find by phone number, then Contacts (Note to Self included). */
 import { useEffect, useMemo, useState } from "react";
 import { Avatar, UserAvatar } from "@/components/common/Avatar";
-import { IconButton, Spinner } from "@/components/common/Controls";
+import { Spinner } from "@/components/common/Controls";
 import { Icon, type IconName } from "@/components/common/Icon";
 import { openChatWithUser } from "@/lib/actions";
 import { api, ApiError } from "@/lib/api";
-import { prettyPhone } from "@/lib/format";
 import type { User } from "@/lib/types";
 import { useAuth } from "@/store/auth";
 import { useUI } from "@/store/ui";
+import { SearchBox } from "./SearchBox";
 import s from "./sidebar.module.css";
+
+type Entry = { kind: "me"; name: string } | { kind: "user"; name: string; user: User };
 
 export function NewChatPanel() {
   const me = useAuth((st) => st.me!);
@@ -28,17 +31,21 @@ export function NewChatPanel() {
   const digits = q.replace(/[^\d]/g, "");
   const looksLikePhone = /^\+?[\d\s()-]+$/.test(q) && digits.length >= 8;
 
-  const filtered = useMemo(
-    () =>
-      (contacts ?? []).filter(
-        (u) =>
-          !q ||
-          (u.nickname || u.display_name).toLowerCase().includes(q) ||
-          u.phone.includes(digits || "\u0000") ||
-          (u.username ?? "").includes(q.replace(/^@/, "")),
-      ),
-    [contacts, q, digits],
-  );
+  // Signal lists Note to Self among the contacts, alphabetically.
+  const entries = useMemo<Entry[]>(() => {
+    const list: Entry[] = [
+      { kind: "me", name: "Note to Self" },
+      ...(contacts ?? []).map((u) => ({ kind: "user" as const, name: u.nickname || u.display_name, user: u })),
+    ];
+    return list
+      .filter((e) => {
+        if (!q) return true;
+        if (e.name.toLowerCase().includes(q)) return true;
+        if (e.kind === "me") return false;
+        return e.user.phone.includes(digits || "\u0000") || (e.user.username ?? "").includes(q.replace(/^@/, ""));
+      })
+      .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base", numeric: true }));
+  }, [contacts, q, digits]);
 
   const messageNumber = async () => {
     const phone = q.startsWith("+") ? q : `+91${digits}`;
@@ -51,9 +58,9 @@ export function NewChatPanel() {
   };
 
   const action = (icon: IconName, label: string, onClick: () => void) => (
-    <button className={`${s.row} ${s.rowCompact}`} onClick={onClick}>
-      <span className={s.actionIcon}>
-        <Icon name={icon} size={20} />
+    <button className={`${s.row} ${s.rowContact}`} onClick={onClick}>
+      <span className={s.actionCircle}>
+        <Icon name={icon} size={22} strokeWidth={1.6} />
       </span>
       <span className={s.rowName}>
         <span>{label}</span>
@@ -63,21 +70,14 @@ export function NewChatPanel() {
 
   return (
     <div className={s.panel}>
-      <header className={s.header}>
-        <IconButton icon="back" label="Back" onClick={() => setSidebar("list")} />
-        <h1 className={s.subHeaderTitle}>New chat</h1>
+      <header className={`${s.header} ${s.headerCentered}`}>
+        <button className={s.backBtn} onClick={() => setSidebar("list")} aria-label="Back" data-tip="Back">
+          <Icon name="back" size={22} strokeWidth={1.8} />
+        </button>
+        <h1 className={s.centerTitle}>New chat</h1>
       </header>
       <div className={s.searchWrap}>
-        <label className={s.search}>
-          <Icon name="search" size={16} />
-          <input
-            autoFocus
-            placeholder="Name, username or number"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            aria-label="Search contacts"
-          />
-        </label>
+        <SearchBox value={query} onChange={setQuery} placeholder="Name, username, or number" label="Search contacts" autoFocus />
       </div>
       <div className={s.list}>
         {looksLikePhone && action("phone", `Message ${q.startsWith("+") ? q : `+91 ${digits}`}`, () => void messageNumber())}
@@ -86,34 +86,38 @@ export function NewChatPanel() {
             {action("users", "New group", () => setSidebar("newGroup"))}
             {action("at", "Find by username", () => openModal({ kind: "findUser", by: "username" }))}
             {action("hash", "Find by phone number", () => openModal({ kind: "findUser", by: "phone" }))}
-            <button className={`${s.row} ${s.rowCompact}`} onClick={() => void openChatWithUser(me.id)}>
-              <Avatar name="Note to Self" color={me.avatar_color} kind="note" size={36} />
-              <span className={s.rowName}>
-                <span>Note to Self</span>
-              </span>
-            </button>
           </>
         )}
-        <div className={s.sectionLabel}>Contacts</div>
-        {contacts === null && (
+        {contacts === null ? (
           <div className={s.emptyList}>
             <Spinner />
           </div>
+        ) : entries.length === 0 ? (
+          !looksLikePhone && <div className={s.noResults}>No results for &ldquo;{query.trim()}&rdquo;</div>
+        ) : (
+          <>
+            <div className={s.sectionLabel}>Contacts</div>
+            {entries.map((e) =>
+              e.kind === "me" ? (
+                <button key="me" className={`${s.row} ${s.rowContact}`} onClick={() => void openChatWithUser(me.id)}>
+                  <Avatar name="Note to Self" color={me.avatar_color} kind="note" size={32} />
+                  <span className={s.rowName}>
+                    <span>Note to Self</span>
+                    <Icon name="verified" size={16} style={{ color: "var(--accent)", flexShrink: 0 }} />
+                    <Icon name="account" size={15} strokeWidth={1.6} className={s.meBadge} />
+                  </span>
+                </button>
+              ) : (
+                <button key={e.user.id} className={`${s.row} ${s.rowContact}`} onClick={() => void openChatWithUser(e.user.id)}>
+                  <UserAvatar user={e.user} size={32} />
+                  <span className={s.rowName}>
+                    <span>{e.name}</span>
+                  </span>
+                </button>
+              ),
+            )}
+          </>
         )}
-        {contacts !== null && filtered.length === 0 && (
-          <div className={s.emptyList}>{q ? "No contacts found" : "You have no contacts yet. Find people by phone number or username."}</div>
-        )}
-        {filtered.map((u) => (
-          <button key={u.id} className={`${s.row} ${s.rowCompact}`} onClick={() => void openChatWithUser(u.id)}>
-            <UserAvatar user={u} size={36} />
-            <div className={s.rowBody}>
-              <span className={s.rowName}>
-                <span>{u.nickname || u.display_name}</span>
-              </span>
-              <span className={s.rowSubtitle}>{u.about || (u.username ? `@${u.username}` : prettyPhone(u.phone))}</span>
-            </div>
-          </button>
-        ))}
       </div>
     </div>
   );

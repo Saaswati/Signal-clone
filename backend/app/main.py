@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy import select
+from sqlalchemy import inspect, select, text
 from starlette.concurrency import run_in_threadpool
 
 from .config import AUTO_SEED, CORS_ORIGIN_REGEX, CORS_ORIGINS, UPLOAD_DIR
@@ -36,9 +36,24 @@ async def _disappearing_messages_worker() -> None:
         await asyncio.sleep(5)
 
 
+def _upgrade_schema() -> None:
+    """Tiny forward-only migration for databases created by an older build:
+    add columns that create_all() can't add to an existing table."""
+    cols = {c["name"] for c in inspect(engine).get_columns("messages")}
+    user_cols = {c["name"] for c in inspect(engine).get_columns("users")}
+    with engine.begin() as conn:
+        if "keep_muted_archived" not in user_cols:
+            conn.execute(text("ALTER TABLE users ADD COLUMN keep_muted_archived BOOLEAN NOT NULL DEFAULT 0"))
+        if "edited_at" not in cols:
+            conn.execute(text("ALTER TABLE messages ADD COLUMN edited_at DATETIME"))
+        if "is_forwarded" not in cols:
+            conn.execute(text("ALTER TABLE messages ADD COLUMN is_forwarded BOOLEAN NOT NULL DEFAULT 0"))
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     Base.metadata.create_all(engine)
+    _upgrade_schema()
     UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
     if AUTO_SEED:
         with SessionLocal() as db:

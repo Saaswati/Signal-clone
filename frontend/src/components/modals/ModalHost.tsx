@@ -1,7 +1,8 @@
 "use client";
 /** Renders whichever modal is active in the UI store. */
 import { useEffect, useMemo, useState } from "react";
-import { UserAvatar } from "@/components/common/Avatar";
+import QRCode from "qrcode";
+import { Avatar, ConversationAvatar, UserAvatar } from "@/components/common/Avatar";
 import { Button, RoundCheck, fieldStyles } from "@/components/common/Controls";
 import { Icon } from "@/components/common/Icon";
 import { Modal } from "@/components/common/Modal";
@@ -44,15 +45,23 @@ export function ModalHost() {
       return (
         <Modal title="What's new" onClose={close} footer={<Button onClick={close} data-autofocus>OK</Button>}>
           <ul style={{ margin: 0, paddingLeft: 18, display: "grid", gap: 6, color: "var(--text-1)" }}>
-            <li>Settings redesigned to match Signal Desktop, with working theme, chat colour and zoom.</li>
-            <li>Notification controls: content shown, reaction alerts, sounds and badge count.</li>
-            <li>Privacy: read receipts and typing indicators are enforced by the server.</li>
-            <li>Disappearing messages, reactions, replies and attachments.</li>
+            <li>Edit, forward and delete-for-me from the message menu.</li>
+            <li>Calls and Stories tabs rebuilt to match Signal Desktop.</li>
+            <li>Settings → Chats: emoticon conversion, emoji skin tone and chat history export.</li>
+            <li>Read receipts and typing indicators are enforced by the server.</li>
           </ul>
         </Modal>
       );
     case "chatColor":
       return <ChatColor onClose={close} />;
+    case "forward":
+      return <Forward message={modal.message} onClose={close} />;
+    case "deleteMessage":
+      return <DeleteMessage message={modal.message} canEveryone={modal.canEveryone} onClose={close} />;
+    case "storyPrivacy":
+      return <StoryPrivacy onClose={close} />;
+    case "qrCode":
+      return <QrCodeModal onClose={close} />;
     case "comingSoon":
       return (
         <Modal title={modal.title} onClose={close} footer={<Button onClick={close} data-autofocus>OK</Button>}>
@@ -450,6 +459,239 @@ function ChatColor({ onClose }: { onClose: () => void }) {
           />
         ))}
       </div>
+    </Modal>
+  );
+}
+
+/** Forward: pick one or more chats, a copy of the message is sent to each. */
+function Forward({ message, onClose }: { message: Message; onClose: () => void }) {
+  const conversations = useChat((st) => st.conversations);
+  const upsert = useChat((st) => st.ingestMessage);
+  const me = useAuth((st) => st.me!);
+  const toast = useUI((st) => st.toast);
+  const [query, setQuery] = useState("");
+  const [picked, setPicked] = useState<number[]>([]);
+  const [busy, setBusy] = useState(false);
+
+  const list = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return Object.values(conversations)
+      .filter((c) => !c.is_archived || picked.includes(c.id))
+      .filter((c) => !q || c.title.toLowerCase().includes(q))
+      .sort((a, b) => Number(b.is_note_to_self) - Number(a.is_note_to_self) || b.last_activity_at.localeCompare(a.last_activity_at));
+  }, [conversations, query, picked]);
+
+  const send = async () => {
+    setBusy(true);
+    try {
+      const copies = await api.forwardMessage(message.id, picked);
+      copies.forEach((m) => upsert(m, me.id));
+      toast(picked.length === 1 ? "Message forwarded" : `Forwarded to ${picked.length} chats`);
+      onClose();
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : "Couldn't forward the message");
+      setBusy(false);
+    }
+  };
+
+  const preview = message.body || (message.attachments[0]?.is_image ? "📷 Photo" : message.attachments[0]?.file_name) || "";
+
+  return (
+    <Modal
+      title="Forward message"
+      onClose={onClose}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button onClick={send} disabled={!picked.length || busy}>
+            {busy ? "Sending…" : `Send${picked.length > 1 ? ` (${picked.length})` : ""}`}
+          </Button>
+        </>
+      }
+    >
+      <div className={s.stack}>
+        <div className={s.forwardPreview}>{preview}</div>
+        <input className={fieldStyles.input} placeholder="Search chats" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <div className={s.list}>
+          {list.length === 0 && <div className={s.muted} style={{ padding: 12 }}>No results for &ldquo;{query}&rdquo;</div>}
+          {list.map((c) => {
+            const on = picked.includes(c.id);
+            return (
+              <button
+                key={c.id}
+                className={s.row}
+                onClick={() => setPicked((p) => (on ? p.filter((x) => x !== c.id) : [...p, c.id]))}
+                aria-pressed={on}
+              >
+                <ConversationAvatar conv={c} size={36} />
+                <span className={s.rowName}>{c.title}</span>
+                <RoundCheck checked={on} />
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+/** Signal's delete dialog: "Delete for me" always, "Delete for everyone" for your own messages. */
+function DeleteMessage({ message, canEveryone, onClose }: { message: Message; canEveryone: boolean; onClose: () => void }) {
+  const applyExpired = useChat((st) => st.applyExpired);
+  const applyDeleted = useChat((st) => st.applyDeleted);
+  const toast = useUI((st) => st.toast);
+
+  const forMe = () => {
+    onClose();
+    applyExpired(message.conversation_id, [message.id]);
+    api.deleteMessage(message.id, "me").catch(() => toast("Couldn't delete the message"));
+  };
+  const forEveryone = () => {
+    onClose();
+    applyDeleted(message.conversation_id, message.id);
+    api.deleteMessage(message.id, "everyone").catch(() => toast("Couldn't delete the message"));
+  };
+
+  return (
+    <Modal title="Delete message?" onClose={onClose} width={400}>
+      <p style={{ margin: "0 0 16px", color: "var(--text-2)" }}>
+        {canEveryone
+          ? "You can delete this message just for yourself, or for everyone in this chat."
+          : "This message will be deleted from this device only."}
+      </p>
+      <div className={s.deleteActions}>
+        <Button variant="secondary" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button variant="danger" onClick={forMe} data-autofocus={!canEveryone || undefined}>
+          Delete for me
+        </Button>
+        {canEveryone && (
+          <Button variant="danger" onClick={forEveryone}>
+            Delete for everyone
+          </Button>
+        )}
+      </div>
+    </Modal>
+  );
+}
+
+/** Stories → ⋯ → Story privacy. */
+function StoryPrivacy({ onClose }: { onClose: () => void }) {
+  const me = useAuth((st) => st.me!);
+  const viewReceipts = usePrefs((st) => st.storyViewReceipts);
+  const setPrefs = usePrefs((st) => st.set);
+  const openModal = useUI((st) => st.openModal);
+  const setNav = useUI((st) => st.setNav);
+  const toast = useUI((st) => st.toast);
+  const [viewers, setViewers] = useState<number | null>(null);
+
+  useEffect(() => {
+    api.contacts().then((c) => setViewers(c.length)).catch(() => setViewers(0));
+  }, []);
+
+  const soon = () => openModal({ kind: "comingSoon", title: "Custom stories", description: "Choosing specific viewers for a story is coming soon." });
+
+  return (
+    <Modal title="Story privacy" onClose={onClose} width={420}>
+      <p className={s.storyText}>
+        Stories automatically disappear after 24 hours. Choose who can view your story or create new stories with specific
+        viewers or groups.
+      </p>
+      <h3 className={s.storyHeading}>My Stories</h3>
+      <button className={s.storyRow} onClick={soon}>
+        <span className={s.storyPlus}>
+          <Icon name="plus" size={20} />
+        </span>
+        <span className={s.storyRowTitle}>New Story</span>
+      </button>
+      <button className={s.storyRow} onClick={soon}>
+        <Avatar name={me.display_name} color={me.avatar_color} url={me.avatar_url} size={32} />
+        <span>
+          <span className={s.storyRowTitle}>My Story</span>
+          <span className={s.storyRowSub}>
+            All Signal connections{viewers === null ? "" : ` · ${viewers} viewer${viewers === 1 ? "" : "s"}`}
+          </span>
+        </span>
+      </button>
+      <div className={s.storyDivider} />
+      <label className={s.storyCheck}>
+        <input type="checkbox" checked={viewReceipts} onChange={(e) => setPrefs({ storyViewReceipts: e.target.checked })} />
+        <span>
+          <span className={s.storyRowTitle}>View Receipts</span>
+          <span className={s.storyRowSub}>
+            See and share when stories are viewed. If disabled, you won&apos;t see when others view your story.
+          </span>
+        </span>
+      </label>
+      <div className={s.storyFooter}>
+        <span>If you opt out of stories you will no longer be able to share or view stories.</span>
+        <button
+          className={s.storyOff}
+          onClick={() => {
+            setPrefs({ storiesEnabled: false });
+            onClose();
+            setNav("chats");
+            toast("Stories turned off. Turn them back on in Settings → Privacy.");
+          }}
+        >
+          Turn off stories
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+/** Settings → profile → QR code: a scannable link to your username. */
+function QrCodeModal({ onClose }: { onClose: () => void }) {
+  const me = useAuth((st) => st.me!);
+  const setSection = useUI((st) => st.setSettingsSection);
+  const toast = useUI((st) => st.toast);
+  const [svg, setSvg] = useState("");
+  const link = me.username ? `${window.location.origin}/?u=${encodeURIComponent(me.username)}` : "";
+
+  useEffect(() => {
+    if (!link) return;
+    QRCode.toString(link, { type: "svg", margin: 0, errorCorrectionLevel: "M", color: { dark: "#1b1b1b", light: "#ffffff" } })
+      .then(setSvg)
+      .catch(() => setSvg(""));
+  }, [link]);
+
+  return (
+    <Modal title="QR code or link" onClose={onClose} width={360}>
+      {me.username ? (
+        <div className={s.qrWrap}>
+          <div className={s.qrCard}>
+            <div className={s.qrCode} dangerouslySetInnerHTML={{ __html: svg }} />
+            <div className={s.qrUsername}>{me.username}</div>
+          </div>
+          <p className={s.muted} style={{ textAlign: "center", margin: 0 }}>
+            Only share your QR code and link with people you trust. When shared, others will be able to view your username
+            and start a chat with you.
+          </p>
+          <Button
+            variant="secondary"
+            onClick={() => navigator.clipboard?.writeText(link).then(() => toast("Link copied"))}
+            data-autofocus
+          >
+            Copy link
+          </Button>
+        </div>
+      ) : (
+        <div className={s.stack}>
+          <p style={{ margin: 0 }}>Set a username to get a QR code and link that others can use to start a chat with you.</p>
+          <Button
+            onClick={() => {
+              onClose();
+              setSection("profile");
+            }}
+          >
+            Set username
+          </Button>
+        </div>
+      )}
     </Modal>
   );
 }

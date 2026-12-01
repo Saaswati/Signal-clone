@@ -35,6 +35,7 @@ class UserPublic(BaseModel):
 class UserMe(UserPublic):
     read_receipts_enabled: bool
     typing_indicators_enabled: bool
+    keep_muted_archived: bool = False
     created_at: UTCDateTime
 
 
@@ -68,6 +69,7 @@ class UpdateMe(BaseModel):
     remove_avatar: bool = False
     read_receipts_enabled: bool | None = None
     typing_indicators_enabled: bool | None = None
+    keep_muted_archived: bool | None = None
 
 
 # ---------- Contacts ----------
@@ -114,6 +116,8 @@ class MessageOut(BaseModel):
     created_at: UTCDateTime
     expires_at: UTCDateTime | None
     deleted: bool
+    edited_at: UTCDateTime | None = None
+    is_forwarded: bool = False
     # Only populated for the viewer's own messages.
     status: MessageStatus | None
 
@@ -123,6 +127,14 @@ class SendMessage(BaseModel):
     client_id: str | None = Field(default=None, max_length=64)
     reply_to_id: int | None = None
     attachment_ids: list[int] = Field(default_factory=list, max_length=10)
+
+
+class EditMessage(BaseModel):
+    body: str = Field(min_length=1, max_length=4000)
+
+
+class ForwardMessage(BaseModel):
+    conversation_ids: list[int] = Field(min_length=1, max_length=10)
 
 
 class ReadUpTo(BaseModel):

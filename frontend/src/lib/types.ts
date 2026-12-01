@@ -19,6 +19,7 @@ export interface User {
 export interface Me extends Omit<User, "is_contact" | "nickname"> {
   read_receipts_enabled: boolean;
   typing_indicators_enabled: boolean;
+  keep_muted_archived: boolean;
   created_at: ISODate;
 }
 
@@ -70,6 +71,8 @@ export interface Message {
   created_at: ISODate;
   expires_at: ISODate | null;
   deleted: boolean;
+  edited_at: ISODate | null;
+  is_forwarded: boolean;
   status: MessageStatus | null;
 }
 
@@ -114,6 +117,8 @@ export type ServerEvent =
   | { type: "message.reactions"; conversation_id: number; message_id: number; reactions: Reaction[] }
   | { type: "message.deleted"; conversation_id: number; message_id: number }
   | { type: "message.expired"; conversation_id: number; message_ids: number[] }
+  | { type: "message.hidden"; conversation_id: number; message_ids: number[] }
+  | { type: "message.edited"; conversation_id: number; message_id: number; body: string; edited_at: ISODate }
   | { type: "conversation.changed"; conversation_id: number }
   | { type: "conversation.removed"; conversation_id: number }
   | { type: "conversation.read"; conversation_id: number; message_id: number }

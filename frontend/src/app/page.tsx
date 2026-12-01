@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { Toaster } from "@/components/common/Toaster";
+import { Tooltip } from "@/components/common/Tooltip";
 import { AppShell } from "@/components/layout/AppShell";
 import { Splash } from "@/components/layout/Splash";
 import { ThemeController } from "@/components/layout/ThemeController";
@@ -21,6 +22,7 @@ export default function Home() {
       <ThemeController />
       {status === "loading" ? <Splash /> : status === "anon" ? <Onboarding /> : <AppShell />}
       <Toaster />
+      <Tooltip />
     </>
   );
 }

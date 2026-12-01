@@ -1,5 +1,5 @@
 "use client";
-import { memo, useState, type ReactNode } from "react";
+import { memo, useRef, useState, type ReactNode } from "react";
 import { UserAvatar } from "@/components/common/Avatar";
 import { Menu, useMenu, type MenuItem } from "@/components/common/Controls";
 import { Icon } from "@/components/common/Icon";
@@ -16,6 +16,10 @@ import { useUI } from "@/store/ui";
 import s from "./chat.module.css";
 import { StatusIcon } from "./MessageStatus";
 import { ReactionPicker } from "./ReactionPicker";
+
+/** Signal lets you edit a sent message for 24 hours. */
+const EDIT_WINDOW_MS = 24 * 3600 * 1000;
+const isTouch = () => typeof window !== "undefined" && window.matchMedia("(hover: none)").matches;
 
 interface Props {
   m: Message;
@@ -85,12 +89,16 @@ function MessageBubbleImpl({ m, conv, own, first, last, flash, onQuoteClick }: P
   const me = useAuth((st) => st.me!);
   const users = useChat((st) => st.users);
   const setReplyTo = useChat((st) => st.setReplyTo);
+  const setEditing = useChat((st) => st.setEditing);
   const retry = useChat((st) => st.retry);
   const openModal = useUI((st) => st.openModal);
   const toast = useUI((st) => st.toast);
   const now = useNow();
   const menu = useMenu();
   const [pickerAnchor, setPickerAnchor] = useState<DOMRect | null>(null);
+  const bubbleRef = useRef<HTMLDivElement>(null);
+  const press = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const longPressed = useRef(false);
 
   const isGroup = conv.type === "group";
   const pending = m.id < 0;
@@ -120,17 +128,25 @@ function MessageBubbleImpl({ m, conv, own, first, last, flash, onQuoteClick }: P
     emit("focus-composer");
   };
 
+  const soon = (title: string, description: string) => () => openModal({ kind: "comingSoon", title, description });
+  const canEdit =
+    own && canInteract && m.kind === "text" && Date.now() - new Date(m.created_at).getTime() < EDIT_WINDOW_MS;
+  const touch = isTouch();
+
+  // Same items and order as Signal Desktop's message "⋯" menu.
   const menuItems: MenuItem[] = [
     ...(m.status === "failed" && m.client_id ? [{ label: "Send again", icon: "send" as const, onSelect: () => void retry(conv.id, m.client_id!) }] : []),
-    ...(canInteract
+    // On touch screens there are no hover buttons, so reply/react live here.
+    ...(touch && canInteract
       ? [
+          { label: "React", icon: "heartPlus" as const, onSelect: () => setPickerAnchor(bubbleRef.current!.getBoundingClientRect()) },
           { label: "Reply", icon: "reply" as const, onSelect: reply },
-          {
-            label: "React",
-            icon: "smile" as const,
-            onSelect: () => setPickerAnchor(menu.anchor),
-          },
         ]
+      : []),
+    ...(canInteract ? [{ label: "Forward", icon: "forward" as const, onSelect: () => openModal({ kind: "forward", message: m }) }] : []),
+    ...(canEdit ? [{ label: "Edit", icon: "edit" as const, onSelect: () => setEditing(conv.id, m) }] : []),
+    ...(canInteract
+      ? [{ label: "Select", icon: "selectCircle" as const, onSelect: soon("Select messages", "Selecting several messages at once is coming soon.") }]
       : []),
     ...(m.body && !m.deleted
       ? [
@@ -141,25 +157,10 @@ function MessageBubbleImpl({ m, conv, own, first, last, flash, onQuoteClick }: P
           },
         ]
       : []),
+    ...(canInteract ? [{ label: "Pin", icon: "pin" as const, onSelect: soon("Pin message", "Pinned messages are coming soon.") }] : []),
     ...(canInteract ? [{ label: "Info", icon: "info" as const, onSelect: () => openModal({ kind: "messageInfo", message: m }) }] : []),
-    ...(own && canInteract
-      ? [
-          { label: "", divider: true, onSelect: () => {} },
-          {
-            label: "Delete for everyone",
-            icon: "trash" as const,
-            danger: true,
-            onSelect: () =>
-              openModal({
-                kind: "confirm",
-                title: "Delete for everyone?",
-                body: "This message will be deleted for everyone in the chat.",
-                confirmLabel: "Delete",
-                danger: true,
-                onConfirm: () => api.deleteMessage(m.id).catch(() => toast("Couldn't delete the message")),
-              }),
-          },
-        ]
+    ...(!pending
+      ? [{ label: "Delete", icon: "trash" as const, onSelect: () => openModal({ kind: "deleteMessage", message: m, canEveryone: own && !m.deleted }) }]
       : []),
   ];
 
@@ -171,12 +172,15 @@ function MessageBubbleImpl({ m, conv, own, first, last, flash, onQuoteClick }: P
           Not sent. Click to retry
         </button>
       ) : (
-        <span title={new Date(m.created_at).toLocaleString()}>{bubbleTime(m.created_at, now)}</span>
+        <>
+          {m.edited_at && !m.deleted && <span className={s.edited}>Edited</span>}
+          <span title={new Date(m.created_at).toLocaleString()}>{bubbleTime(m.created_at, now)}</span>
+        </>
       )}
       {own && m.status && m.status !== "failed" && <StatusIcon status={m.status} />}
     </>
   );
-  const meta = showMeta && <span className={s.meta}>{metaContent}</span>;
+  const meta = (showMeta || (m.edited_at && !m.deleted)) && <span className={s.meta}>{metaContent}</span>;
   const overlayMeta = <span className={`${s.meta} ${s.metaOverlay}`}>{metaContent}</span>;
 
   const sender = !own && isGroup && m.sender_id ? users[m.sender_id] : undefined;
@@ -199,7 +203,26 @@ function MessageBubbleImpl({ m, conv, own, first, last, flash, onQuoteClick }: P
       onContextMenu={(e) => {
         if (!menuItems.length) return;
         e.preventDefault();
+        if (longPressed.current || isTouch()) return; // touch uses long-press
         menu.openAt(e.clientX, e.clientY);
+      }}
+      // Long-press on touch screens opens the message actions.
+      onTouchStart={(e) => {
+        if (!menuItems.length) return;
+        const t = e.touches[0];
+        longPressed.current = false;
+        press.current = setTimeout(() => {
+          longPressed.current = true;
+          navigator.vibrate?.(10);
+          menu.openAt(t.clientX, t.clientY);
+        }, 450);
+      }}
+      onTouchMove={() => clearTimeout(press.current)}
+      onTouchEnd={(e) => {
+        clearTimeout(press.current);
+        // Lifting the finger after a long-press must not "tap" the sheet
+        // item that just appeared under it.
+        if (longPressed.current) e.preventDefault();
       }}
     >
       {isGroup && !own && (
@@ -207,10 +230,16 @@ function MessageBubbleImpl({ m, conv, own, first, last, flash, onQuoteClick }: P
       )}
 
       <div className={s.stack}>
-        <div className={`${s.bubble} ${jumbo ? s.jumbo : ""}`}>
+        <div ref={bubbleRef} className={`${s.bubble} ${jumbo ? s.jumbo : ""}`}>
           {first && sender && (
             <span className={s.sender} style={{ color: contactNameColor(sender.id) }}>
               {sender.nickname || sender.display_name}
+            </span>
+          )}
+          {m.is_forwarded && !m.deleted && (
+            <span className={s.forwarded}>
+              <Icon name="forward" size={14} />
+              Forwarded
             </span>
           )}
           {m.reply_to && (
@@ -242,7 +271,7 @@ function MessageBubbleImpl({ m, conv, own, first, last, flash, onQuoteClick }: P
               <button
                 key={emoji}
                 className={`${s.reactionPill} ${ids.includes(me.id) ? s.reactionMine : ""}`}
-                title={ids.map((id) => nameOf(id, me.id, users)).join(", ")}
+                data-tip={ids.map((id) => nameOf(id, me.id, users)).join(", ")}
                 onClick={() => void react(emoji)}
               >
                 {emoji}
@@ -259,24 +288,24 @@ function MessageBubbleImpl({ m, conv, own, first, last, flash, onQuoteClick }: P
             <button
               className={s.actionBtn}
               aria-label="React"
-              title="React"
+              data-tip="React"
               onClick={(e) => setPickerAnchor(e.currentTarget.getBoundingClientRect())}
             >
-              <Icon name="smile" size={18} />
+              <Icon name="heartPlus" size={22} strokeWidth={1.7} />
             </button>
           )}
           {canInteract && (
-            <button className={s.actionBtn} aria-label="Reply" title="Reply" onClick={reply}>
-              <Icon name="reply" size={18} />
+            <button className={s.actionBtn} aria-label="Reply" data-tip="Reply" onClick={reply}>
+              <Icon name="reply" size={22} strokeWidth={1.7} />
             </button>
           )}
-          <button className={s.actionBtn} aria-label="More actions" title="More actions" onClick={menu.open}>
-            <Icon name="more" size={18} />
+          <button className={s.actionBtn} aria-label="More actions" data-tip="More actions" onClick={menu.open}>
+            <Icon name="more" size={22} strokeWidth={1.7} />
           </button>
         </div>
       )}
 
-      {menu.anchor && <Menu anchor={menu.anchor} onClose={menu.close} items={menuItems} />}
+      {menu.anchor && <Menu anchor={menu.anchor} onClose={menu.close} items={menuItems} align="start" />}
       {pickerAnchor && (
         <ReactionPicker anchor={pickerAnchor} selected={myReaction} onPick={react} onClose={() => setPickerAnchor(null)} />
       )}

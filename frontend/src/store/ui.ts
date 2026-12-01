@@ -29,7 +29,11 @@ export type Modal =
   | { kind: "shortcuts" }
   | { kind: "whatsNew" }
   | { kind: "chatColor" }
-  | { kind: "lightbox"; url: string; name: string };
+  | { kind: "lightbox"; url: string; name: string }
+  | { kind: "forward"; message: Message }
+  | { kind: "deleteMessage"; message: Message; canEveryone: boolean }
+  | { kind: "storyPrivacy" }
+  | { kind: "qrCode" };
 
 export interface Toast {
   id: number;

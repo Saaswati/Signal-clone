@@ -82,7 +82,7 @@ export const api = {
 
   // profile
   me: () => request<Me>("/api/users/me"),
-  updateMe: (patch: Partial<Pick<Me, "display_name" | "about" | "username" | "avatar_color" | "read_receipts_enabled" | "typing_indicators_enabled">> & { remove_avatar?: boolean }) =>
+  updateMe: (patch: Partial<Pick<Me, "display_name" | "about" | "username" | "avatar_color" | "read_receipts_enabled" | "typing_indicators_enabled" | "keep_muted_archived">> & { remove_avatar?: boolean }) =>
     request<Me>("/api/users/me", { method: "PATCH", json: patch }),
   uploadAvatar: (file: File) => request<Me>("/api/users/me/avatar", { method: "POST", form: formWith(file) }),
   lookup: (by: { phone?: string; username?: string }) =>
@@ -128,7 +128,20 @@ export const api = {
   react: (messageId: number, emoji: string) =>
     request<void>(`/api/messages/${messageId}/reaction`, { method: "PUT", json: { emoji } }),
   unreact: (messageId: number) => request<void>(`/api/messages/${messageId}/reaction`, { method: "DELETE" }),
-  deleteMessage: (messageId: number) => request<void>(`/api/messages/${messageId}`, { method: "DELETE" }),
+  deleteMessage: (messageId: number, scope: "everyone" | "me" = "everyone") =>
+    request<void>(`/api/messages/${messageId}?scope=${scope}`, { method: "DELETE" }),
+  editMessage: (messageId: number, body: string) =>
+    request<Message>(`/api/messages/${messageId}`, { method: "PATCH", json: { body } }),
+  forwardMessage: (messageId: number, conversationIds: number[]) =>
+    request<Message[]>(`/api/messages/${messageId}/forward`, { method: "POST", json: { conversation_ids: conversationIds } }),
+  exportHistory: async (): Promise<Blob> => {
+    const token = tokenStore.get();
+    const res = await fetch(`${API_URL}/api/users/me/export`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    }).catch(() => null);
+    if (!res || !res.ok) throw new ApiError(res?.status ?? 0, "Couldn't export your chats");
+    return res.blob();
+  },
   uploadAttachment: (file: File) => request<Attachment>("/api/attachments", { method: "POST", form: formWith(file) }),
 
   search: (q: string) => request<SearchResult>(`/api/search?q=${encodeURIComponent(q)}`),

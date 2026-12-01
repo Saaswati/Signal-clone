@@ -7,36 +7,37 @@
   --font: "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 
   /* Accent used by toggles, primary buttons, links (sampled from Signal Desktop) */
-  --accent: #4c56f0;
-  --accent-hover: #3d47e0;
-  --link: #4c56f0;
+  --accent: #4955f6;
+  --accent-hover: #3a46e6;
+  --link: #4955f6;
   /* Message bubble / "chat color" (user-selectable, default Ultramarine) */
   --ultramarine: #2c5be6;
   --ultramarine-hover: #224cc9;
   --ultramarine-light: #e6ebfc;
 
   --bg-app: #ffffff;
-  --bg-rail: #f6f6f6;
-  --bg-sidebar: #f6f6f6;
+  --bg-rail: #f5f5f5;
+  --bg-sidebar: #f5f5f5;
   --bg-chat: #ffffff;
+  --bg-settings: #fafafa;
   --bg-elevated: #ffffff;
-  --bg-card: #f6f6f6;
-  --card-border: #e6e6e6;
+  --bg-card: #ffffff;
+  --card-border: #d5d5d5;
   --bg-input: #e9e9e9;
-  --bg-pill: #e3e3e3;
+  --bg-pill: #efefef;
   --bg-hover: #ececec;
-  --bg-selected: #e3e3e3;
+  --bg-selected: #e7e7e7;
   --bg-chip: #ececec;
   --bg-promo: #ffffff;
   --promo-border: #dedede;
 
-  --text-1: #1b1b1b;
-  --text-2: #5e5e5e;
+  --text-1: #1a1a1a;
+  --text-2: #666666;
   --text-3: #848484;
   --text-on-accent: #ffffff;
   --text-link: #4c56f0;
 
-  --border: #e3e3e3;
+  --border: #e6e6e6;
   --border-strong: #d4d4d4;
   --danger: #d92d1f;
   --danger-bg: #fbe3df;
@@ -47,10 +48,11 @@
   --chip-official-fg: #3a40b8;
   --bg-composer: #ececec;
   --composer-focus: #3d6ae5;
-  --toggle-off: #dedede;
-  --toggle-off-border: #cfcfcf;
+  --toggle-off: #f5f5f5;
+  --toggle-off-border: #e0e0e0;
   --knob: #ffffff;
-  --icon-hole: #e3e3e3;
+  --knob-border: #d8d8d8;
+  --icon-hole: #e7e7e7;
 
   --bubble-in: #e9e9e9;
   --bubble-in-text: #1b1b1b;
@@ -62,9 +64,17 @@
   --quote-out: rgba(255, 255, 255, 0.22);
 
   --shadow-pop: 0 4px 16px rgba(0, 0, 0, 0.16), 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+  --menu-border: rgba(0, 0, 0, 0.08);
+  --menu-hover: #ececec;
   --overlay: rgba(0, 0, 0, 0.45);
   --toast-bg: #2e2e2e;
   --toast-text: #f6f6f6;
+  --tooltip-bg: #3b3b3b;
+  --tooltip-text: #ffffff;
+  --picker-bg: #ffffff;
+  --picker-more-bg: #e3e3e3;
+  --reply-bar-bg: color-mix(in srgb, var(--ultramarine) 16%, #ffffff);
+  --reply-bar-text: #1b1b1b;
 
   --msg-font: 14px;
   --msg-line: 20px;
@@ -84,6 +94,7 @@
   --bg-rail: #1e1e1e;
   --bg-sidebar: #1e1e1e;
   --bg-chat: #191919;
+  --bg-settings: #191919;
   --bg-elevated: #2b2b2b;
   --bg-card: #232323;
   --card-border: #343434;
@@ -111,6 +122,7 @@
   --toggle-off: #313131;
   --toggle-off-border: #494949;
   --knob: #eaeaea;
+  --knob-border: transparent;
   --icon-hole: #313131;
 
   --bubble-in: #3b3b3b;
@@ -119,9 +131,17 @@
   --quote-in: rgba(0, 0, 0, 0.22);
 
   --shadow-pop: 0 4px 16px rgba(0, 0, 0, 0.5), 0 0 0 0.5px rgba(255, 255, 255, 0.06);
+  --menu-border: #3d3d3d;
+  --menu-hover: #3b3b3b;
   --overlay: rgba(0, 0, 0, 0.6);
   --toast-bg: #e9e9e9;
   --toast-text: #1b1b1b;
+  --tooltip-bg: #3b3b3b;
+  --tooltip-text: #e9e9e9;
+  --picker-bg: #333333;
+  --picker-more-bg: #5e5e5e;
+  --reply-bar-bg: color-mix(in srgb, var(--ultramarine) 64%, #000000);
+  --reply-bar-text: #ffffff;
 
   color-scheme: dark;
 }

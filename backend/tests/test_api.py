@@ -172,3 +172,68 @@ def test_attachment_upload(client):
                       headers=auth(t)).json()
     assert msg["attachments"][0]["file_name"] == "a.txt"
     assert client.get(msg["attachments"][0]["url"]).content == b"hello"
+
+
+def test_edit_forward_and_delete_scopes(client):
+    a_t, alice = login(client, "+15550000401", "Ava")
+    b_t, bob = login(client, "+15550000402", "Ben")
+    _, cara = login(client, "+15550000403", "Cara")
+    ab = client.post("/api/conversations/direct", json={"user_id": bob["id"]}, headers=auth(a_t)).json()
+    ac = client.post("/api/conversations/direct", json={"user_id": cara["id"]}, headers=auth(a_t)).json()
+    msg = client.post(f"/api/conversations/{ab['id']}/messages", json={"body": "helo"}, headers=auth(a_t)).json()
+
+    with client.websocket_connect(f"/ws?token={b_t}") as b_ws:
+        # Edit: only the sender, and the other side hears about it live.
+        assert client.patch(f"/api/messages/{msg['id']}", json={"body": "hi"}, headers=auth(b_t)).status_code == 403
+        edited = client.patch(f"/api/messages/{msg['id']}", json={"body": "hello"}, headers=auth(a_t)).json()
+        assert edited["body"] == "hello" and edited["edited_at"]
+        event = receive_until(b_ws, "message.edited")
+        assert event["message_id"] == msg["id"] and event["body"] == "hello"
+
+    # Forward a copy into another chat.
+    fwd = client.post(f"/api/messages/{msg['id']}/forward", json={"conversation_ids": [ac["id"]]}, headers=auth(a_t))
+    assert fwd.status_code == 201
+    copy = fwd.json()[0]
+    assert copy["conversation_id"] == ac["id"] and copy["body"] == "hello" and copy["is_forwarded"] is True
+    # Can't forward into a chat you're not in.
+    other = client.post("/api/conversations/direct", json={"user_id": cara["id"]}, headers=auth(b_t)).json()
+    assert client.post(f"/api/messages/{msg['id']}/forward", json={"conversation_ids": [other["id"]]}, headers=auth(a_t)).status_code == 404
+
+    # Delete for me: gone for Bob only.
+    assert client.delete(f"/api/messages/{msg['id']}?scope=me", headers=auth(b_t)).status_code == 204
+    bob_msgs = client.get(f"/api/conversations/{ab['id']}/messages", headers=auth(b_t)).json()["messages"]
+    assert all(m["id"] != msg["id"] for m in bob_msgs)
+    alice_msgs = client.get(f"/api/conversations/{ab['id']}/messages", headers=auth(a_t)).json()["messages"]
+    assert any(m["id"] == msg["id"] and not m["deleted"] for m in alice_msgs)
+
+    # Delete for everyone: sender only, leaves a tombstone.
+    assert client.delete(f"/api/messages/{msg['id']}", headers=auth(b_t)).status_code == 403
+    assert client.delete(f"/api/messages/{msg['id']}?scope=everyone", headers=auth(a_t)).status_code == 204
+    alice_msgs = client.get(f"/api/conversations/{ab['id']}/messages", headers=auth(a_t)).json()["messages"]
+    assert any(m["id"] == msg["id"] and m["deleted"] and m["body"] == "" for m in alice_msgs)
+
+
+def test_export_chat_history(client):
+    a_t, _ = login(client, "+15550000501", "Exporter")
+    me_conv = client.post("/api/conversations/direct", json={"user_id": client.get("/api/users/me", headers=auth(a_t)).json()["id"]}, headers=auth(a_t)).json()
+    client.post(f"/api/conversations/{me_conv['id']}/messages", json={"body": "remember milk"}, headers=auth(a_t))
+    res = client.get("/api/users/me/export", headers=auth(a_t))
+    assert res.status_code == 200 and "attachment" in res.headers["content-disposition"]
+    data = res.json()
+    note = next(c for c in data["conversations"] if c["type"] == "note_to_self")
+    assert note["messages"][0]["body"] == "remember milk" and note["messages"][0]["from"] == "me"
+
+
+def test_keep_muted_chats_archived(client):
+    a_t, _ = login(client, "+15550000601", "Muter")
+    b_t, bob = login(client, "+15550000602", "Talker")
+    _, me = login(client, "+15550000601")
+    conv = client.post("/api/conversations/direct", json={"user_id": me["id"]}, headers=auth(b_t)).json()
+    client.patch(f"/api/conversations/{conv['id']}/me", json={"is_muted": True, "is_archived": True}, headers=auth(a_t))
+    assert client.patch("/api/users/me", json={"keep_muted_archived": True}, headers=auth(a_t)).json()["keep_muted_archived"]
+    client.post(f"/api/conversations/{conv['id']}/messages", json={"body": "ping"}, headers=auth(b_t))
+    assert client.get(f"/api/conversations/{conv['id']}", headers=auth(a_t)).json()["is_archived"] is True
+    # Turned off: a new message brings the chat back, like Signal's default.
+    client.patch("/api/users/me", json={"keep_muted_archived": False}, headers=auth(a_t))
+    client.post(f"/api/conversations/{conv['id']}/messages", json={"body": "ping 2"}, headers=auth(b_t))
+    assert client.get(f"/api/conversations/{conv['id']}", headers=auth(a_t)).json()["is_archived"] is False

@@ -90,7 +90,11 @@ function handle(e: ServerEvent, meId: number) {
       chat.applyDeleted(e.conversation_id, e.message_id);
       break;
     case "message.expired":
+    case "message.hidden":
       chat.applyExpired(e.conversation_id, e.message_ids);
+      break;
+    case "message.edited":
+      chat.applyEdited(e.conversation_id, e.message_id, e.body, e.edited_at);
       break;
     case "conversation.changed":
       void chat.refreshConversation(e.conversation_id);

@@ -71,6 +71,13 @@ export interface Prefs {
   // UI
   navExpanded: boolean;
   promoDismissed: boolean;
+  addressBookPhotos: boolean;
+  formattingPopover: boolean;
+  convertEmoticons: boolean;
+  /** 0 = default yellow, 1–5 = Fitzpatrick skin tones. */
+  skinTone: number;
+  storyViewReceipts: boolean;
+  lastContactImport: string | null;
 }
 
 export const DEFAULT_PREFS: Prefs = {
@@ -107,6 +114,12 @@ export const DEFAULT_PREFS: Prefs = {
   mediaQuality: "standard",
   navExpanded: false,
   promoDismissed: false,
+  addressBookPhotos: false,
+  formattingPopover: true,
+  convertEmoticons: true,
+  skinTone: 0,
+  storyViewReceipts: true,
+  lastContactImport: null,
 };
 
 interface PrefsState extends Prefs {

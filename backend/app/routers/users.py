@@ -1,14 +1,17 @@
 """Profile, privacy settings and user lookup."""
 import re
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..models import User
+from ..models import Message, User
 from ..schemas import UpdateMe, UserMe, UserPublic
-from ..services.conversations import related_user_ids
+from ..services.conversations import list_for_user, related_user_ids
+from ..services.messages import not_hidden
 from ..services.realtime import manager
 from ..services.security import get_current_user, normalize_phone
 from ..services.serializers import load_contact_map, user_me, user_public
@@ -97,3 +100,58 @@ def lookup(
     if user is None or not user.display_name:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "This person isn't using Signal")
     return user_public(user, load_contact_map(db, me.id))
+
+
+@router.get("/me/export")
+def export_chat_history(me: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Settings → Chats → Export chat history: a machine-readable JSON copy
+    of every chat. Like Signal, disappearing messages are not exported, and
+    neither are messages deleted for everyone or deleted for me."""
+    convs = list_for_user(db, me)
+    names = {m.user.id: m.user.display_name for c in convs for m in c.members}
+    names[me.id] = me.display_name
+    msgs = db.scalars(
+        select(Message)
+        .where(
+            Message.conversation_id.in_([c.id for c in convs]),
+            Message.kind == "text",
+            Message.deleted_at.is_(None),
+            Message.expires_at.is_(None),
+            not_hidden(me.id),
+        )
+        .order_by(Message.id)
+    ).all()
+    by_conv: dict[int, list[dict]] = {}
+    for m in msgs:
+        by_conv.setdefault(m.conversation_id, []).append(
+            {
+                "id": m.id,
+                "sent_at": m.created_at.isoformat() + "Z",
+                "from": "me" if m.sender_id == me.id else names.get(m.sender_id or 0, "Unknown"),
+                "body": m.body,
+                "edited_at": m.edited_at.isoformat() + "Z" if m.edited_at else None,
+                "forwarded": m.is_forwarded,
+                "reply_to_id": m.reply_to_id,
+                "attachments": [a.file_name for a in m.attachments],
+                "reactions": [{"from": names.get(r.user_id, "Unknown"), "emoji": r.emoji} for r in m.reactions],
+            }
+        )
+    payload = {
+        "format": "signal-clone-export",
+        "version": 1,
+        "exported_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        "account": {"phone": me.phone, "username": me.username, "display_name": me.display_name},
+        "conversations": [
+            {
+                "id": c.id,
+                "type": "note_to_self" if c.is_note_to_self else c.type,
+                "title": c.title,
+                "members": [m.user.display_name for m in c.members],
+                "messages": by_conv.get(c.id, []),
+            }
+            for c in convs
+        ],
+    }
+    return JSONResponse(
+        payload, headers={"Content-Disposition": 'attachment; filename="signal-chat-export.json"'}
+    )

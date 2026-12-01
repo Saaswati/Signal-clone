@@ -25,7 +25,8 @@
   flex-shrink: 0;
 }
 .headerBtn:hover {
-  background: var(--bg-hover);
+  background: var(--bg-pill);
+  border-radius: 50%;
 }
 .headerTitle {
   flex: 1;
@@ -468,4 +469,208 @@
 .swatchOn {
   outline: 2px solid var(--ultramarine);
   outline-offset: 2px;
+}
+
+/* ---------- Header variants (New chat / New Call: back + centered title) ---------- */
+.headerCentered {
+  position: relative;
+  justify-content: center;
+  padding: 0 11px;
+}
+.centerTitle {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 700;
+}
+.backBtn {
+  position: absolute;
+  left: 12px;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-1);
+}
+.backBtn:hover {
+  background: var(--bg-hover);
+}
+.headerBtnActive,
+.headerBtnActive:hover {
+  border-radius: 50%;
+  background: var(--bg-pill);
+}
+
+/* ---------- Empty / filter states ---------- */
+.noResults {
+  padding: 32px 16px;
+  text-align: center;
+  color: var(--text-2);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.filterEmpty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding-top: 36px;
+  font-size: 14px;
+}
+.list:has(.noChats),
+.list:has(.storiesEmpty) {
+  display: flex;
+  flex-direction: column;
+}
+.storiesEmpty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+  padding-bottom: 60px;
+}
+.storiesEmpty strong {
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 700;
+}
+.storiesEmpty span {
+  font-size: 14px;
+  color: var(--text-2);
+}
+
+/* ---------- Contact rows (New chat / New Call): 32px avatars, 52px rows ---------- */
+.rowContact {
+  min-height: 52px;
+  padding: 10px 8px 10px 16px;
+  gap: 12px;
+}
+.rowContact .rowName {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 400;
+}
+.actionCircle {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--bg-pill);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.callBtn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-1);
+  flex-shrink: 0;
+}
+.callBtn:hover {
+  background: var(--bg-pill);
+}
+.meBadge {
+  color: var(--text-2);
+  flex-shrink: 0;
+}
+
+/* ---------- Stories ---------- */
+.storyRow {
+  min-height: 64px;
+  margin-top: 12px;
+  padding: 8px 10px 8px 13px;
+}
+.storyAvatar {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+}
+.storyBadge {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #4b6ed6;
+  color: #fff;
+  border: 2px solid var(--bg-sidebar);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: content-box;
+}
+.storyName {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.storyRow .rowSubtitle {
+  font-size: 14px;
+}
+
+/* ---------- Right pane for Calls / Stories ---------- */
+.tabEmpty {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  color: var(--text-3);
+  text-align: center;
+  padding: 24px;
+}
+.tabEmpty p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+.inlineIcon {
+  display: inline-block;
+  vertical-align: -3px;
+  margin: 0 2px;
+}
+
+/* ---------- Draft preview ---------- */
+.draftLabel {
+  font-style: italic;
+}
+
+/* ---------- Phones: comfortable tap targets ---------- */
+@media (max-width: 768px) {
+  .header {
+    height: 52px;
+    padding: 0 8px 0 16px;
+  }
+  .headerBtn,
+  .filterBtn,
+  .backBtn,
+  .callBtn {
+    width: 40px;
+    height: 40px;
+  }
+  .search {
+    height: 36px;
+  }
+  .searchWrap {
+    padding: 4px 8px 8px 12px;
+  }
+  .search input {
+    font-size: 16px; /* stops iOS zooming into the field */
+  }
+  .clearBtn {
+    width: 28px;
+    height: 28px;
+  }
 }

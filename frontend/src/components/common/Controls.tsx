@@ -27,7 +27,7 @@ export function IconButton({
     <button
       className={[s.iconBtn, className].filter(Boolean).join(" ")}
       aria-label={label}
-      title={label}
+      data-tip={label}
       aria-pressed={pressed}
       {...rest}
     >
@@ -86,28 +86,49 @@ export interface MenuItem {
   label: string;
   icon?: IconName;
   danger?: boolean;
-  onSelect: () => void;
+  onSelect?: () => void;
   divider?: boolean;
+  /** Non-clickable small heading inside the menu. */
+  header?: boolean;
+  /** Opens a nested menu to the side (desktop) or inline (phones). */
+  submenu?: MenuItem[];
 }
 
-/** Popover menu positioned next to an anchor rect, kept inside the viewport. */
-export function Menu({ anchor, items, onClose }: { anchor: DOMRect; items: MenuItem[]; onClose: () => void }) {
+/** Popover menu positioned next to an anchor rect, kept inside the viewport.
+ * On phones the same menu is shown as a bottom sheet (see CSS). */
+export function Menu({
+  anchor,
+  items,
+  onClose,
+  align = "end",
+}: {
+  anchor: DOMRect;
+  items: MenuItem[];
+  onClose: () => void;
+  /** "end": right edges line up (default). "start": left edges line up. "center": centered under the anchor. */
+  align?: "start" | "end" | "center";
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ top: anchor.bottom + 4, left: anchor.left });
+  const [sub, setSub] = useState<{ index: number; rect: DOMRect } | null>(null);
 
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     const { width, height } = el.getBoundingClientRect();
-    let left = anchor.right - width;
+    let left =
+      align === "start" ? anchor.left : align === "center" ? anchor.left + anchor.width / 2 - width / 2 : anchor.right - width;
     if (left < 8) left = anchor.left;
     let top = anchor.bottom + 4;
     if (top + height > window.innerHeight - 8) top = anchor.top - height - 4;
-    setPos({ top: Math.max(8, top), left: Math.min(left, window.innerWidth - width - 8) });
-  }, [anchor]);
+    setPos({ top: Math.max(8, top), left: Math.max(8, Math.min(left, window.innerWidth - width - 8)) });
+  }, [anchor, align]);
 
   useEffect(() => {
-    const close = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && onClose();
+    const close = (e: MouseEvent) => {
+      const t = e.target as HTMLElement;
+      if (!ref.current?.contains(t) && !t.closest?.("[data-submenu]")) onClose();
+    };
     const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("mousedown", close);
     window.addEventListener("keydown", esc);
@@ -119,26 +140,86 @@ export function Menu({ anchor, items, onClose }: { anchor: DOMRect; items: MenuI
     };
   }, [onClose]);
 
+  const subItems = sub ? items[sub.index]?.submenu : undefined;
+
   return (
-    <div ref={ref} className={s.menu} style={pos} role="menu">
+    <>
+      <div className={s.menuBackdrop} onClick={onClose} />
+      <div ref={ref} className={s.menu} style={pos} role="menu">
+        <MenuItems
+          items={items}
+          onClose={onClose}
+          activeSub={sub?.index ?? null}
+          onSub={(index, rect) => setSub(index === null ? null : { index, rect: rect! })}
+        />
+      </div>
+      {sub && subItems && <SubMenu rect={sub.rect} items={subItems} onClose={onClose} />}
+    </>
+  );
+}
+
+function MenuItems({
+  items,
+  onClose,
+  activeSub,
+  onSub,
+}: {
+  items: MenuItem[];
+  onClose: () => void;
+  activeSub: number | null;
+  onSub?: (index: number | null, rect?: DOMRect) => void;
+}) {
+  return (
+    <>
       {items.map((it, i) =>
         it.divider ? (
           <div key={i} className={s.menuDivider} />
+        ) : it.header ? (
+          <div key={i} className={s.menuHeader}>
+            {it.label}
+          </div>
         ) : (
           <button
             key={i}
             role="menuitem"
-            className={`${s.menuItem} ${it.danger ? s.menuDanger : ""}`}
-            onClick={() => {
+            aria-haspopup={it.submenu ? "menu" : undefined}
+            aria-expanded={it.submenu ? activeSub === i : undefined}
+            className={`${s.menuItem} ${it.danger ? s.menuDanger : ""} ${activeSub === i ? s.menuItemActive : ""}`}
+            onMouseEnter={(e) => onSub?.(it.submenu ? i : null, e.currentTarget.getBoundingClientRect())}
+            onClick={(e) => {
+              if (it.submenu) {
+                onSub?.(activeSub === i ? null : i, e.currentTarget.getBoundingClientRect());
+                return;
+              }
               onClose();
-              it.onSelect();
+              it.onSelect?.();
             }}
           >
             {it.icon && <Icon name={it.icon} size={18} />}
-            {it.label}
+            <span className={s.menuLabel}>{it.label}</span>
+            {it.submenu && <Icon name="chevronRight" size={16} className={s.menuChevron} />}
           </button>
         ),
       )}
+    </>
+  );
+}
+
+function SubMenu({ rect, items, onClose }: { rect: DOMRect; items: MenuItem[]; onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState({ top: rect.top - 6, left: rect.right + 2 });
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const { width, height } = el.getBoundingClientRect();
+    let left = rect.right + 2;
+    if (left + width > window.innerWidth - 8) left = rect.left - width - 2;
+    const top = Math.min(rect.top - 6, window.innerHeight - height - 8);
+    setPos({ top: Math.max(8, top), left: Math.max(8, left) });
+  }, [rect]);
+  return (
+    <div ref={ref} className={`${s.menu} ${s.submenu}`} style={pos} role="menu" data-submenu>
+      <MenuItems items={items} onClose={onClose} activeSub={null} />
     </div>
   );
 }

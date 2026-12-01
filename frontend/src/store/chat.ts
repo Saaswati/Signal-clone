@@ -40,6 +40,8 @@ interface ChatState {
   presence: Record<number, Presence>;
   users: Record<number, User>;
   replyTo: Record<number, Message | null>;
+  /** Message currently being edited in each conversation's composer. */
+  editing: Record<number, Message | null>;
   drafts: Record<number, string>;
 
   loadConversations: () => Promise<void>;
@@ -57,6 +59,8 @@ interface ChatState {
   applyReactions: (conversationId: number, messageId: number, reactions: Reaction[]) => void;
   applyDeleted: (conversationId: number, messageId: number) => void;
   applyExpired: (conversationId: number, ids: number[]) => void;
+  applyEdited: (conversationId: number, messageId: number, body: string, editedAt: string | null) => void;
+  setEditing: (conversationId: number, m: Message | null) => void;
   markReadLocal: (conversationId: number, messageId: number) => void;
   setTyping: (conversationId: number, userId: number, isTyping: boolean) => void;
   applyPresence: (userId: number, p: Presence) => void;
@@ -75,6 +79,7 @@ const initial = {
   presence: {},
   users: {},
   replyTo: {},
+  editing: {},
   drafts: {},
 };
 
@@ -232,6 +237,8 @@ export const useChat = create<ChatState>((set, get) => {
         created_at: now.toISOString(),
         expires_at: conv?.disappearing_seconds ? new Date(now.getTime() + conv.disappearing_seconds * 1000).toISOString() : null,
         deleted: false,
+        edited_at: null,
+        is_forwarded: false,
         status: "sending",
       };
       patchMessages(conversationId, (items) => [...items, temp]);
@@ -253,6 +260,10 @@ export const useChat = create<ChatState>((set, get) => {
         (get().messages[m.conversation_id]?.items.some((x) => x.id === m.id) ?? false) ||
         (get().conversations[m.conversation_id]?.last_message?.id ?? 0) >= m.id;
       patchMessages(m.conversation_id, (items) => upsertMessage(items, m));
+      const before = get().conversations[m.conversation_id];
+      // Muted + archived chats may stay archived (Settings → Chats); the
+      // server decides, so ask it rather than guessing.
+      const askServer = before?.is_archived && before.is_muted;
       patchConversation(m.conversation_id, (c) => {
         const isNewer = !c.last_message || c.last_message.id <= m.id;
         const fromOther = m.kind === "text" && m.sender_id !== meId;
@@ -261,9 +272,10 @@ export const useChat = create<ChatState>((set, get) => {
           last_message: isNewer ? m : c.last_message,
           last_activity_at: isNewer ? m.created_at : c.last_activity_at,
           unread_count: fromOther && !alreadyKnown ? c.unread_count + 1 : c.unread_count,
-          is_archived: false,
+          is_archived: askServer ? c.is_archived : false,
         };
       });
+      if (askServer) void get().refreshConversation(m.conversation_id);
       // A message ends that sender's typing indicator.
       if (m.sender_id) get().setTyping(m.conversation_id, m.sender_id, false);
     },
@@ -297,6 +309,25 @@ export const useChat = create<ChatState>((set, get) => {
       const c = get().conversations[conversationId];
       if (c?.last_message && gone.has(c.last_message.id)) void get().refreshConversation(conversationId);
     },
+
+    applyEdited: (conversationId, messageId, body, editedAt) => {
+      const edit = (m: Message): Message => (m.id === messageId ? { ...m, body, edited_at: editedAt } : m);
+      patchMessages(conversationId, (items) =>
+        items.map((m) => {
+          const next = edit(m);
+          // Quotes of the edited message show the new text too.
+          return next.reply_to?.id === messageId ? { ...next, reply_to: { ...next.reply_to, body } } : next;
+        }),
+      );
+      patchConversation(conversationId, (c) => (c.last_message ? { ...c, last_message: edit(c.last_message) } : c));
+    },
+
+    setEditing: (conversationId, m) =>
+      set({
+        editing: { ...get().editing, [conversationId]: m },
+        // Editing and replying are mutually exclusive, like Signal.
+        replyTo: m ? { ...get().replyTo, [conversationId]: null } : get().replyTo,
+      }),
 
     markReadLocal: (conversationId, messageId) =>
       patchConversation(conversationId, (c) => ({
@@ -336,7 +367,11 @@ export const useChat = create<ChatState>((set, get) => {
       set({ users: { ...get().users, [u.id]: merged }, conversations });
     },
 
-    setReplyTo: (conversationId, m) => set({ replyTo: { ...get().replyTo, [conversationId]: m } }),
+    setReplyTo: (conversationId, m) =>
+      set({
+        replyTo: { ...get().replyTo, [conversationId]: m },
+        editing: m ? { ...get().editing, [conversationId]: null } : get().editing,
+      }),
     setDraft: (conversationId, text) => set({ drafts: { ...get().drafts, [conversationId]: text } }),
     reset: () => set({ ...initial }),
   };

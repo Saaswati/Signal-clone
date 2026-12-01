@@ -5,15 +5,16 @@
  * tab bar (`data-view` switches between list and main).
  */
 import { useEffect } from "react";
-import { ComingSoon } from "@/components/common/Controls";
 import { Icon } from "@/components/common/Icon";
 import { ChatPane } from "@/components/chat/ChatPane";
 import { ModalHost } from "@/components/modals/ModalHost";
 import { SettingsContent, SettingsNav } from "@/components/settings/Settings";
-import { PlaceholderSidebar } from "@/components/sidebar/PlaceholderSidebar";
+import { CallsPane, CallsSidebar } from "@/components/sidebar/CallsSidebar";
+import { StoriesPane, StoriesSidebar } from "@/components/sidebar/StoriesSidebar";
 import { Sidebar } from "@/components/sidebar/Sidebar";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { useRealtime } from "@/hooks/useRealtime";
+import { api } from "@/lib/api";
 import { useChat } from "@/store/chat";
 import { usePrefs } from "@/store/prefs";
 import { useUI } from "@/store/ui";
@@ -53,6 +54,18 @@ export function AppShell() {
     void loadConversations();
   }, [loadConversations]);
 
+  // A scanned QR code / shared link (?u=username) opens that person's profile.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const username = params.get("u");
+    if (!username) return;
+    window.history.replaceState(null, "", window.location.pathname);
+    api
+      .lookup({ username })
+      .then((user) => useUI.getState().openModal({ kind: "userCard", user }))
+      .catch(() => useUI.getState().toast("That username link isn't valid"));
+  }, []);
+
   // Badge = dock badge equivalent; Settings → Notifications → Unread badges.
   const badgeCount = usePrefs((st) => st.badgeCount);
   const includeMuted = usePrefs((st) => st.includeMutedInBadge);
@@ -76,18 +89,14 @@ export function AppShell() {
       <NavRail unread={totalUnread} />
       <aside className={s.sidebar}>
         {nav === "chats" && <Sidebar />}
-        {nav === "calls" && <PlaceholderSidebar kind="calls" />}
-        {nav === "stories" && <PlaceholderSidebar kind="stories" />}
+        {nav === "calls" && <CallsSidebar />}
+        {nav === "stories" && <StoriesSidebar />}
         {nav === "settings" && <SettingsNav />}
       </aside>
       <section className={s.main}>
         {nav === "chats" && (selectedId && conversations[selectedId] ? <ChatPane key={selectedId} conversationId={selectedId} /> : <EmptyChat />)}
-        {nav === "calls" && (
-          <ComingSoon icon="phone" title="Voice & video calls" text="Private, end-to-end encrypted calls are coming soon to this clone." />
-        )}
-        {nav === "stories" && (
-          <ComingSoon icon="stories" title="Stories" text="Share moments that disappear after 24 hours. Coming soon." />
-        )}
+        {nav === "calls" && <CallsPane />}
+        {nav === "stories" && <StoriesPane />}
         {nav === "settings" && <SettingsContent />}
       </section>
       <ModalHost />

@@ -77,7 +77,7 @@ export function ChatHeader({ conv }: { conv: Conversation }) {
             {conv.title}
             {conv.is_note_to_self && <Icon name="verified" size={16} style={{ color: "var(--accent)" }} />}
             {conv.disappearing_seconds > 0 && (
-              <span className={s.timerBadge} title="Disappearing messages">
+              <span className={s.timerBadge} data-tip="Disappearing messages">
                 <Icon name="timer" size={14} />
                 {timerShort(conv.disappearing_seconds)}
               </span>
@@ -97,6 +97,7 @@ export function ChatHeader({ conv }: { conv: Conversation }) {
         icon="search"
         label="Search"
         size={22}
+        className={s.hideMobile}
         onClick={() => {
           useUI.getState().setSearchQuery("");
           window.dispatchEvent(new CustomEvent("signal:focus-search"));

@@ -1,11 +1,26 @@
 """Message history, sending, read receipts, reactions, deletion, uploads."""
+import shutil
+import secrets
+from pathlib import Path
+from typing import Literal
+
 from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, Query, UploadFile, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..models import Attachment, Message, User
-from ..schemas import AttachmentOut, MessageOut, MessagePage, ReactionIn, ReadUpTo, SendMessage
+from ..config import UPLOAD_DIR
+from ..schemas import (
+    AttachmentOut,
+    EditMessage,
+    ForwardMessage,
+    MessageOut,
+    MessagePage,
+    ReactionIn,
+    ReadUpTo,
+    SendMessage,
+)
 from ..services import messages as svc
 from ..services.conversations import get_membership
 from ..services.realtime import manager
@@ -26,7 +41,9 @@ def list_messages(
 ):
     """Keyset pagination, newest page first; returned in chronological order."""
     get_membership(db, conversation_id, me.id)
-    q = select(Message).where(Message.conversation_id == conversation_id, svc.not_expired())
+    q = select(Message).where(
+        Message.conversation_id == conversation_id, svc.not_expired(), svc.not_hidden(me.id)
+    )
     if before is not None:
         q = q.where(Message.id < before)
     rows = list(db.scalars(q.order_by(Message.id.desc()).limit(limit + 1).options(*svc.MESSAGE_LOAD_OPTIONS)))
@@ -101,15 +118,75 @@ def unreact(
     background.add_task(manager.send_many, svc.set_reaction(db, msg, me, None))
 
 
-@router.delete("/messages/{message_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_message(
+@router.patch("/messages/{message_id}", response_model=MessageOut)
+def edit_message(
     message_id: int,
+    body: EditMessage,
     background: BackgroundTasks,
     me: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Delete for everyone — only the sender may do this."""
+    """Edit your own message's text (within 24 hours, like Signal)."""
     msg = _own_visible_message(db, message_id, me)
+    background.add_task(manager.send_many, svc.edit_message(db, msg, me, body.body))
+    statuses = svc.compute_statuses(db, [msg.id], me)
+    return message_out(msg, me.id, statuses[msg.id])
+
+
+@router.post("/messages/{message_id}/forward", response_model=list[MessageOut], status_code=status.HTTP_201_CREATED)
+def forward_message(
+    message_id: int,
+    body: ForwardMessage,
+    background: BackgroundTasks,
+    me: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Send a copy of a message (text + attachments) to other chats.
+    Attachment files are copied so each message owns its own file."""
+    src = _own_visible_message(db, message_id, me)
+    if src.kind != "text" or src.deleted_at is not None:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "This message can't be forwarded")
+    targets = [get_membership(db, cid, me.id) for cid in dict.fromkeys(body.conversation_ids)]
+    out: list[MessageOut] = []
+    all_events: list = []
+    for member in targets:
+        copies: list[int] = []
+        for att in src.attachments:
+            new_name = f"{secrets.token_hex(16)}{Path(att.storage_name).suffix}"
+            shutil.copyfile(UPLOAD_DIR / att.storage_name, UPLOAD_DIR / new_name)
+            clone = Attachment(
+                uploader_id=me.id,
+                file_name=att.file_name,
+                mime_type=att.mime_type,
+                size_bytes=att.size_bytes,
+                storage_name=new_name,
+            )
+            db.add(clone)
+            db.flush()
+            copies.append(clone.id)
+        msg, events = svc.create_message(
+            db, member.conversation, me, SendMessage(body=src.body, attachment_ids=copies), forwarded=True
+        )
+        all_events.extend(events)
+        out.append(message_out(msg, me.id, svc.compute_statuses(db, [msg.id], me)[msg.id]))
+    background.add_task(manager.send_many, all_events)
+    return out
+
+
+@router.delete("/messages/{message_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_message(
+    message_id: int,
+    background: BackgroundTasks,
+    scope: Literal["everyone", "me"] = Query(default="everyone"),
+    me: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """scope=everyone: tombstone for all members (sender only).
+    scope=me: hide it from your own history only (any member)."""
+    msg = _own_visible_message(db, message_id, me)
+    if scope == "me":
+        background.add_task(manager.send_many, svc.hide_for_me(db, msg, me))
+        return
     if msg.sender_id != me.id:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "You can only delete your own messages")
     if msg.deleted_at is None:

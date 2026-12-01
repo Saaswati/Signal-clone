@@ -6,7 +6,8 @@
  * What is functional:
  *  - Account/profile editing, logout, "Delete data"
  *  - Appearance: theme, chat (bubble) colour, zoom level
- *  - Chats: spell check, Enter-to-send, text size
+ *  - Chats: keep muted chats archived (server), spell check, emoticon → emoji,
+ *    emoji skin tone, export chat history (JSON download), import contacts
  *  - Notifications: on/off, content shown, reaction alerts, sounds, badge rules
  *  - Privacy: read receipts & typing indicators (enforced by the server),
  *    default disappearing timer for new groups, hide/show Stories
@@ -19,8 +20,10 @@ import { IconButton, Toggle } from "@/components/common/Controls";
 import { Icon, type IconName } from "@/components/common/Icon";
 import { api, ApiError } from "@/lib/api";
 import { AVATAR_COLOR_KEYS, avatarColor } from "@/lib/colors";
+import { SKIN_TONES, withSkinTone } from "@/lib/emoji";
 import { DISAPPEARING_OPTIONS, nationalPhone, prettyPhone } from "@/lib/format";
 import { useAuth } from "@/store/auth";
+import { useChat } from "@/store/chat";
 import { CHAT_COLORS, usePrefs, ZOOM_LEVELS, type Prefs } from "@/store/prefs";
 import { useUI, type SettingsSection } from "@/store/ui";
 import s from "./settings.module.css";
@@ -62,13 +65,24 @@ export function SettingsNav() {
         <h1 className={s.sideTitle}>Settings</h1>
       </header>
       <nav className={s.nav} aria-label="Settings sections">
-        <button className={`${s.profile} ${section === "profile" ? s.itemOn : ""}`} onClick={() => setSection("profile")}>
-          <Avatar name={me.display_name} color={me.avatar_color} url={me.avatar_url} size={48} />
-          <span>
-            <div className={s.profileName}>{me.display_name}</div>
-            <div className={s.profileSub}>{nationalPhone(me.phone)}</div>
-          </span>
-        </button>
+        <div className={`${s.profile} ${section === "profile" ? s.itemOn : ""}`}>
+          <button className={s.profileMain} onClick={() => setSection("profile")}>
+            <Avatar name={me.display_name} color={me.avatar_color} url={me.avatar_url} size={48} />
+            <span className={s.profileText}>
+              <span className={s.profileName}>{me.display_name}</span>
+              <span className={s.profileSub}>{nationalPhone(me.phone)}</span>
+              {me.username && <span className={s.profileSub}>{me.username}</span>}
+            </span>
+          </button>
+          <button
+            className={s.qrBtn}
+            onClick={() => useUI.getState().openModal({ kind: "qrCode" })}
+            aria-label="QR code or link"
+            data-tip="QR code or link"
+          >
+            <Icon name="qr" size={20} strokeWidth={1.6} />
+          </button>
+        </div>
         {SECTIONS.slice(0, 2).map(item)}
         <div className={s.navDivider} />
         {SECTIONS.slice(2).map(item)}
@@ -407,44 +421,139 @@ function AppearancePage() {
 }
 
 function ChatsPage() {
-  const { fontSize, set } = usePrefs();
+  const me = useAuth((st) => st.me!);
+  const setMe = useAuth((st) => st.setMe);
+  const skinTone = usePrefs((st) => st.skinTone);
+  const lastImport = usePrefs((st) => st.lastContactImport);
+  const set = usePrefs((st) => st.set);
+  const toast = useUI((st) => st.toast);
+  const [exporting, setExporting] = useState(false);
+  const [importing, setImporting] = useState(false);
+
+  // Server-side setting: muted chats stay archived when new messages arrive.
+  const setKeepArchived = async (v: boolean) => {
+    setMe({ ...me, keep_muted_archived: v });
+    try {
+      setMe(await api.updateMe({ keep_muted_archived: v }));
+    } catch (e) {
+      setMe({ ...me, keep_muted_archived: !v });
+      toast(e instanceof ApiError ? e.message : "Couldn't save that setting");
+    }
+  };
+
+  const exportHistory = async () => {
+    setExporting(true);
+    try {
+      const blob = await api.exportHistory();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `signal-chats-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast("Chat history exported");
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : "Couldn't export your chats");
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  // "Import contacts" re-syncs the contact list and conversation list from the server.
+  const importContacts = async () => {
+    setImporting(true);
+    try {
+      const [contacts] = await Promise.all([api.contacts(), useChat.getState().loadConversations()]);
+      set({ lastContactImport: new Date().toISOString() });
+      toast(`Imported ${contacts.length} contact${contacts.length === 1 ? "" : "s"}`);
+    } catch {
+      toast("Couldn't import contacts");
+    } finally {
+      setImporting(false);
+    }
+  };
+
   return (
     <Page title="Chats">
       <Card>
-        <PrefToggle k="spellCheck" label="Spell check text entered in message composition box" />
-        <PrefToggle
-          k="enterToSend"
-          label="Send messages with Enter"
-          desc="When off, use Ctrl/⌘+Enter to send and Enter for a new line."
-        />
-        <PrefToggle k="linkPreviews" label="Generate link previews" desc="Link previews aren't available in this clone yet." />
-      </Card>
-      <Section>Text</Section>
-      <Card>
-        <Row label="Message text size" size="control">
-          <PillSelect
-            label="Message text size"
-            value={fontSize}
-            onChange={(v) => set({ fontSize: v })}
-            options={[
-              { value: "small", label: "Small" },
-              { value: "normal", label: "Normal" },
-              { value: "large", label: "Large" },
-            ]}
-          />
+        <PrefToggle k="addressBookPhotos" label="Use address book photos" desc="Display contact photos from your address book if available." />
+        <Row label="Keep muted chats archived" desc="Muted chats that are archived will remain archived when a new message arrives." size="tall">
+          <Toggle label="Keep muted chats archived" checked={me.keep_muted_archived} onChange={(v) => void setKeepArchived(v)} />
         </Row>
       </Card>
-      <Section>Chat history</Section>
+      <Section>Text input</Section>
       <Card>
-        <Row label="Clear chat history" desc="Delete all messages and chats from this device." size="tall">
-          <button className={`${s.pillBtn} ${s.dangerPill}`} onClick={soon("Clear chat history")}>
-            Clear history
+        <PrefToggle k="spellCheck" label="Spell check text entered in message composition box" />
+        <PrefToggle k="formattingPopover" label="Show text formatting popover when text is selected" />
+        <PrefToggle k="linkPreviews" label="Generate link previews" desc="Retrieve link previews directly from websites for messages you send." />
+        <PrefToggle
+          k="convertEmoticons"
+          label="Convert typed emoticons to emoji"
+          desc={
+            <>
+              For example, :-) will be converted to <span className={s.inlineEmoji}>🙂</span>
+            </>
+          }
+        />
+        <Row label="Emoji skin tone" size="tall">
+          <span className={s.skinTones} role="radiogroup" aria-label="Emoji skin tone">
+            {SKIN_TONES.map((_, i) => (
+              <button
+                key={i}
+                role="radio"
+                aria-checked={skinTone === i}
+                aria-label={SKIN_TONE_NAMES[i]}
+                data-tip={SKIN_TONE_NAMES[i]}
+                className={`${s.skinTone} ${skinTone === i ? s.skinToneOn : ""}`}
+                onClick={() => set({ skinTone: i })}
+              >
+                {withSkinTone("✋", i)}
+              </button>
+            ))}
+          </span>
+        </Row>
+      </Card>
+      <Section>Chat folders</Section>
+      <Card>
+        <Row
+          label="Add a chat folder"
+          desc="Organize your chats into folders and quickly switch between them on your chat list."
+          size="tall"
+          chevron
+          onClick={soon("Chat folders", "Organizing chats into folders is coming soon.")}
+        />
+      </Card>
+      <div className={s.cardGap} />
+      <Card>
+        <Row
+          label="Export chat history"
+          desc="Export a machine-readable JSON copy of all your chats. Disappearing messages will not be exported."
+          size="tall"
+        >
+          <button className={s.pillBtn} onClick={() => void exportHistory()} disabled={exporting}>
+            {exporting ? "Exporting…" : "Export"}
+          </button>
+        </Row>
+      </Card>
+      <div className={s.cardGap} />
+      <Card>
+        <Row
+          label="Import contacts"
+          desc={`Import all Signal groups and contacts from your mobile device.${
+            lastImport ? ` Last import at ${new Date(lastImport).toLocaleDateString()} ${new Date(lastImport).toLocaleTimeString()}` : ""
+          }`}
+          size="tall"
+        >
+          <button className={s.pillBtn} onClick={() => void importContacts()} disabled={importing}>
+            {importing ? "Importing…" : "Import now"}
           </button>
         </Row>
       </Card>
     </Page>
   );
 }
+
+const SKIN_TONE_NAMES = ["Default", "Light", "Medium-light", "Medium", "Medium-dark", "Dark"];
 
 function useMediaDevices() {
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);

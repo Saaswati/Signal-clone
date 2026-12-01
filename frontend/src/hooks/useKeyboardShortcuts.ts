@@ -11,7 +11,7 @@ import { useUI } from "@/store/ui";
 export const SHORTCUTS: { keys: string[]; label: string }[] = [
   { keys: ["Mod", "Alt", "N"], label: "Start a new chat" },
   { keys: ["Mod", "Alt", "G"], label: "Create a new group" },
-  { keys: ["Mod", "F"], label: "Search chats" },
+  { keys: ["Mod", "F"], label: "Search (chats, calls or stories)" },
   { keys: ["Alt", "↑"], label: "Previous chat" },
   { keys: ["Alt", "↓"], label: "Next chat" },
   { keys: ["Mod", "Alt", "D"], label: "Open chat details" },
@@ -19,7 +19,8 @@ export const SHORTCUTS: { keys: string[]; label: string }[] = [
   { keys: ["Mod", "U"], label: "Attach a file" },
   { keys: ["Enter"], label: "Send message" },
   { keys: ["Shift", "Enter"], label: "New line in message" },
-  { keys: ["Esc"], label: "Cancel reply / close panel" },
+  { keys: ["↑"], label: "Edit your last message (empty composer)" },
+  { keys: ["Esc"], label: "Cancel reply or edit / close panel" },
   { keys: ["Mod", ","], label: "Open settings" },
   { keys: ["Mod", "/"], label: "Show keyboard shortcuts" },
 ];
@@ -42,6 +43,7 @@ export function useKeyboardShortcuts() {
 
       if (e.key === "Escape") {
         if (ui.modal) return ui.closeModal();
+        if (selected && chat.editing[selected]) return chat.setEditing(selected, null);
         if (selected && chat.replyTo[selected]) return chat.setReplyTo(selected, null);
         if (ui.detailsOpen) return ui.setDetailsOpen(false);
         if (ui.sidebar !== "list") return ui.setSidebar("list");
@@ -61,9 +63,11 @@ export function useKeyboardShortcuts() {
             ui.toast(u.is_muted ? "Chat muted" : "Chat unmuted");
           });
         });
+      // Focus the search box of whichever tab is open (Chats, Calls, Stories).
       if (mod && !e.altKey && e.code === "KeyF")
         return go(() => {
-          ui.setNav("chats");
+          if (ui.nav === "settings") ui.setNav("chats");
+          else if (ui.nav === "chats" && ui.sidebar !== "list" && ui.sidebar !== "newChat") ui.setSidebar("list");
           setTimeout(() => emit("focus-search"));
         });
       if (mod && e.code === "KeyU" && selected) return go(() => emit("attach"));

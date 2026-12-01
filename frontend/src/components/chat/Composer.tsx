@@ -1,29 +1,23 @@
 "use client";
 /**
- * Message composer: auto-growing input, Enter-to-send, reply preview,
- * attachments (picker, paste, drag & drop), emoji panel and typing events.
+ * Message composer: auto-growing input, Enter to send (Shift+Enter for a new
+ * line), reply bar, edit mode, attachments (picker, paste, drag & drop),
+ * emoji panel, typed-emoticon conversion and typing events.
  */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { EmojiPanel } from "@/components/common/EmojiPanel";
 import { Icon } from "@/components/common/Icon";
 import { api, ApiError } from "@/lib/api";
+import { convertEmoticons } from "@/lib/emoji";
 import { nameOf } from "@/lib/messageText";
 import { inChatSound } from "@/lib/notify";
 import { socketRef } from "@/lib/socket";
-import type { Attachment, Conversation } from "@/lib/types";
+import type { Attachment, Conversation, Message } from "@/lib/types";
 import { useAuth } from "@/store/auth";
 import { useChat } from "@/store/chat";
 import { usePrefs } from "@/store/prefs";
 import { useUI } from "@/store/ui";
 import s from "./chat.module.css";
-
-const EMOJI = [
-  "😀", "😂", "🥹", "😊", "😍", "🥰", "😘", "😎",
-  "🤔", "🙃", "😅", "😭", "😤", "😴", "🤯", "🥳",
-  "👍", "👎", "👏", "🙏", "💪", "👋", "🤝", "✌️",
-  "❤️", "🧡", "💛", "💚", "💙", "💜", "🔥", "✨",
-  "🎉", "🎂", "☕", "🍕", "🏔️", "⚽", "📚", "💻",
-  "✅", "❌", "⭐", "💯", "👀", "🤞", "🙌", "😢",
-];
 
 const TYPING_REFRESH_MS = 3000;
 const TYPING_IDLE_MS = 3500;
@@ -36,6 +30,12 @@ interface Staged {
   failed: boolean;
 }
 
+function previewText(m: Message): string {
+  if (m.body) return m.body;
+  const a = m.attachments[0];
+  return a ? (a.is_image ? "📷 Photo" : a.file_name) : "";
+}
+
 export function Composer({ conv }: { conv: Conversation }) {
   const me = useAuth((st) => st.me!);
   const users = useChat((st) => st.users);
@@ -44,8 +44,11 @@ export function Composer({ conv }: { conv: Conversation }) {
   const replyTo = useChat((st) => st.replyTo[conv.id]);
   const setReplyTo = useChat((st) => st.setReplyTo);
   const sendMessage = useChat((st) => st.sendMessage);
-  const enterToSend = usePrefs((st) => st.enterToSend);
+  const editing = useChat((st) => st.editing[conv.id] ?? null);
+  const setEditing = useChat((st) => st.setEditing);
+  const applyEdited = useChat((st) => st.applyEdited);
   const spellCheck = usePrefs((st) => st.spellCheck);
+  const autoEmoji = usePrefs((st) => st.convertEmoticons);
   const toast = useUI((st) => st.toast);
 
   const [staged, setStaged] = useState<Staged[]>([]);
@@ -54,6 +57,9 @@ export function Composer({ conv }: { conv: Conversation }) {
   const textRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const typing = useRef<{ active: boolean; lastSent: number; idle?: ReturnType<typeof setTimeout> }>({ active: false, lastSent: 0 });
+  /** The draft that was in the box before an edit started; restored after. */
+  const savedDraft = useRef<string | null>(null);
+  const editingId = useRef<number | null>(null);
 
   // ---- typing indicator (respects the privacy toggle)
   const stopTyping = useCallback(() => {
@@ -155,18 +161,59 @@ export function Composer({ conv }: { conv: Conversation }) {
     };
   }, [addFiles]);
 
-  // Focus the input when switching chats or starting a reply.
+  // Entering edit mode loads the message text; leaving restores the draft.
   useEffect(() => {
-    if (window.matchMedia("(min-width: 769px)").matches) textRef.current?.focus();
-  }, [conv.id, replyTo]);
+    const st = useChat.getState();
+    if (editing && editingId.current !== editing.id) {
+      if (editingId.current === null) savedDraft.current = st.drafts[conv.id] ?? "";
+      editingId.current = editing.id;
+      st.setDraft(conv.id, editing.body);
+    } else if (!editing && editingId.current !== null) {
+      editingId.current = null;
+      st.setDraft(conv.id, savedDraft.current ?? "");
+      savedDraft.current = null;
+    }
+  }, [editing, conv.id]);
+
+  // Focus the input when switching chats or starting a reply / edit.
+  useEffect(() => {
+    if (window.matchMedia("(min-width: 769px)").matches || replyTo || editing) {
+      const el = textRef.current;
+      el?.focus();
+      if (editing) requestAnimationFrame(() => el?.setSelectionRange(el.value.length, el.value.length));
+    }
+  }, [conv.id, replyTo, editing]);
 
   const uploading = staged.some((x) => !x.attachment);
-  const canSend = (draft.trim().length > 0 || staged.length > 0) && !uploading;
+  const canSend = editing
+    ? draft.trim().length > 0 || editing.attachments.length > 0
+    : (draft.trim().length > 0 || staged.length > 0) && !uploading;
+
+  const finishEdit = async (m: Message) => {
+    const body = (autoEmoji ? convertEmoticons(draft) : draft).trim();
+    setEditing(conv.id, null);
+    if (body === m.body) return;
+    const before = m.body;
+    applyEdited(conv.id, m.id, body, new Date().toISOString());
+    try {
+      const saved = await api.editMessage(m.id, body);
+      applyEdited(conv.id, m.id, saved.body, saved.edited_at ?? new Date().toISOString());
+    } catch (e) {
+      applyEdited(conv.id, m.id, before, m.edited_at); // roll back
+      toast(e instanceof ApiError ? e.message : "Couldn't edit the message");
+    }
+  };
 
   const send = () => {
     if (!canSend) return;
+    if (editing) {
+      void finishEdit(editing);
+      stopTyping();
+      return;
+    }
     const attachments = staged.map((x) => x.attachment!).filter(Boolean);
-    void sendMessage(conv.id, draft.trim(), attachments);
+    const body = (autoEmoji ? convertEmoticons(draft) : draft).trim();
+    void sendMessage(conv.id, body, attachments);
     inChatSound();
     setDraft(conv.id, "");
     staged.forEach((x) => x.preview && URL.revokeObjectURL(x.preview));
@@ -176,13 +223,41 @@ export function Composer({ conv }: { conv: Conversation }) {
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Enter" && !e.nativeEvent.isComposing) {
-      const sendCombo = enterToSend ? !e.shiftKey : e.ctrlKey || e.metaKey;
-      if (sendCombo) {
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      send();
+    } else if (e.key === "Escape" && (editing || replyTo)) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (editing) setEditing(conv.id, null);
+      else setReplyTo(conv.id, null);
+    } else if (e.key === "ArrowUp" && !draft && !editing && !replyTo) {
+      // Signal: ↑ in an empty composer edits your last message.
+      const items = useChat.getState().messages[conv.id]?.items ?? [];
+      const mine = [...items].reverse().find((m) => m.id > 0 && m.sender_id === me.id && m.kind === "text" && !m.deleted);
+      if (mine && Date.now() - new Date(mine.created_at).getTime() < 24 * 3600 * 1000) {
         e.preventDefault();
-        send();
+        setEditing(conv.id, mine);
       }
     }
+  };
+
+  /** Live conversion: when a space or newline follows an emoticon. */
+  const onChangeText = (value: string, caret: number) => {
+    let next = value;
+    let pos = caret;
+    if (autoEmoji && caret > 0 && /\s/.test(value[caret - 1] ?? "")) {
+      const head = value.slice(0, caret);
+      const converted = convertEmoticons(head);
+      if (converted !== head) {
+        next = converted + value.slice(caret);
+        pos = converted.length;
+        requestAnimationFrame(() => textRef.current?.setSelectionRange(pos, pos));
+      }
+    }
+    setDraft(conv.id, next);
+    if (next && !editing) noteTyping();
+    else stopTyping();
   };
 
   const insertEmoji = (emoji: string) => {
@@ -199,32 +274,35 @@ export function Composer({ conv }: { conv: Conversation }) {
   return (
     <div className={s.composer}>
       {dragging && <div className={s.dropHint}>Drop files to attach</div>}
-      {emojiOpen && (
-        <div className={s.emojiPanel} role="dialog" aria-label="Emoji">
-          {EMOJI.map((e) => (
-            <button key={e} onClick={() => insertEmoji(e)} aria-label={e}>
-              {e}
-            </button>
-          ))}
-        </div>
-      )}
+      {emojiOpen && <EmojiPanel className={s.emojiAnchor} onPick={insertEmoji} onClose={() => setEmojiOpen(false)} />}
       <div className={s.composerInner}>
+        {(replyTo || editing) && (
+          <div className={s.replyBar}>
+            <div className={s.replyBody}>
+              <strong>{editing ? "Edit message" : nameOf(replyTo!.sender_id, me.id, users)}</strong>
+              <span>{previewText(editing ?? replyTo!)}</span>
+            </div>
+            <button
+              className={s.replyClose}
+              onClick={() => (editing ? setEditing(conv.id, null) : setReplyTo(conv.id, null))}
+              aria-label={editing ? "Cancel edit" : "Cancel reply"}
+              data-tip={editing ? "Cancel edit" : "Cancel reply"}
+            >
+              <Icon name="close" size={12} strokeWidth={2.4} />
+            </button>
+          </div>
+        )}
         <div className={s.composerRow}>
-          <button className={s.composerBtn} onClick={() => setEmojiOpen((v) => !v)} aria-label="Emoji" title="Emoji">
+          <button
+            className={s.composerBtn}
+            onClick={() => setEmojiOpen((v) => !v)}
+            aria-label="Emoji"
+            data-tip="Emoji"
+            data-emoji-toggle
+          >
             <Icon name="smile" size={22} strokeWidth={1.6} />
           </button>
           <div className={s.inputBox}>
-            {replyTo && (
-              <div className={s.replyBox}>
-                <div className={s.replyBody}>
-                  <strong>{nameOf(replyTo.sender_id, me.id, users)}</strong>
-                  <span>{replyTo.body || (replyTo.attachments[0]?.is_image ? "📷 Photo" : replyTo.attachments[0]?.file_name)}</span>
-                </div>
-                <button className={s.composerBtn} style={{ width: 24, height: 24 }} onClick={() => setReplyTo(conv.id, null)} aria-label="Cancel reply">
-                  <Icon name="close" size={14} />
-                </button>
-              </div>
-            )}
             {staged.length > 0 && (
               <div className={s.staged}>
                 {staged.map((x) => (
@@ -249,14 +327,10 @@ export function Composer({ conv }: { conv: Conversation }) {
                 className={s.textarea}
                 rows={1}
                 spellCheck={spellCheck}
-                placeholder="Message"
+                placeholder={editing ? "Edit message" : "Message"}
                 value={draft}
                 maxLength={4000}
-                onChange={(e) => {
-                  setDraft(conv.id, e.target.value);
-                  if (e.target.value) noteTyping();
-                  else stopTyping();
-                }}
+                onChange={(e) => onChangeText(e.target.value, e.target.selectionStart)}
                 onKeyDown={onKeyDown}
                 onPaste={(e) => {
                   const files = Array.from(e.clipboardData.files);
@@ -270,20 +344,31 @@ export function Composer({ conv }: { conv: Conversation }) {
             </div>
           </div>
           {canSend ? (
-            <button className={s.sendBtn} onClick={send} aria-label="Send message" title="Send">
-              <Icon name="send" size={18} strokeWidth={2.2} />
+            <button
+              className={s.sendBtn}
+              onClick={send}
+              aria-label={editing ? "Save edit" : "Send message"}
+              data-tip={editing ? "Save" : "Send"}
+            >
+              <Icon name={editing ? "check" : "send"} size={18} strokeWidth={2.2} />
             </button>
           ) : (
             <button
               className={s.composerBtn}
               onClick={() => toast("Voice messages are coming soon")}
               aria-label="Record voice message"
-              title="Voice message"
+              data-tip="Voice message"
             >
               <Icon name="mic" size={22} strokeWidth={1.6} />
             </button>
           )}
-          <button className={s.composerBtn} onClick={() => fileRef.current?.click()} aria-label="Attach file" title="Attach file">
+          <button
+            className={s.composerBtn}
+            onClick={() => fileRef.current?.click()}
+            aria-label="Attach file"
+            data-tip="Attach file"
+            disabled={!!editing}
+          >
             <Icon name="plus" size={22} strokeWidth={1.6} />
           </button>
           <input

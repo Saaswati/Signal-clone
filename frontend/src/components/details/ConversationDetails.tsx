@@ -23,6 +23,7 @@ export function ConversationDetails({ conv }: { conv: Conversation }) {
   const toast = useUI((st) => st.toast);
   const setDetailsOpen = useUI((st) => st.setDetailsOpen);
   const memberMenu = useMenu();
+  const timerMenu = useMenu();
   const [menuMember, setMenuMember] = useState<Member | null>(null);
 
   const isGroup = conv.type === "group";
@@ -136,22 +137,25 @@ export function ConversationDetails({ conv }: { conv: Conversation }) {
         )}
 
         <div className={s.section}>
-          <label className={s.item}>
+          <button className={s.item} onClick={timerMenu.open} aria-haspopup="menu" aria-label="Disappearing messages timer">
             <Icon name="timer" size={20} className={s.itemIcon} />
             <span className={s.itemLabel}>Disappearing messages</span>
-            <select
-              className={s.select}
-              value={conv.disappearing_seconds}
-              onChange={(e) => void setTimer(Number(e.target.value))}
-              aria-label="Disappearing messages timer"
-            >
-              {DISAPPEARING_OPTIONS.map((o) => (
-                <option key={o.seconds} value={o.seconds}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </label>
+            <span className={s.itemValue}>
+              {DISAPPEARING_OPTIONS.find((o) => o.seconds === conv.disappearing_seconds)?.label ?? "Off"}
+              <Icon name="chevronRight" size={14} />
+            </span>
+          </button>
+          {timerMenu.anchor && (
+            <Menu
+              anchor={timerMenu.anchor}
+              onClose={timerMenu.close}
+              items={DISAPPEARING_OPTIONS.map((o) => ({
+                label: o.label,
+                icon: o.seconds === conv.disappearing_seconds ? ("check" as const) : undefined,
+                onSelect: () => void setTimer(o.seconds),
+              }))}
+            />
+          )}
           {isAdmin && item("edit", "Edit group", () => openModal({ kind: "editGroup", conversationId: conv.id }))}
           {peer && item("shield", "View safety number", () => openModal({ kind: "safetyNumber", user: peer }))}
           {item("pin", conv.is_pinned ? "Unpin chat" : "Pin chat", () =>
