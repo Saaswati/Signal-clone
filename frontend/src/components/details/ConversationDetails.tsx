@@ -3,15 +3,14 @@
  * admin controls (add/remove members, promote/demote, leave). */
 import { useState } from "react";
 import { ConversationAvatar, UserAvatar } from "@/components/common/Avatar";
-import { Menu, soonProps, useMenu, type MenuItem } from "@/components/common/Controls";
+import { Menu, soonProps, useMenu } from "@/components/common/Controls";
 import { Icon, type IconName } from "@/components/common/Icon";
-import { openChatWithUser } from "@/lib/actions";
 import { api, ApiError } from "@/lib/api";
 import { DISAPPEARING_OPTIONS } from "@/lib/format";
 import { commonGroups } from "@/lib/people";
 import { resolveChatColor, usePrefs } from "@/store/prefs";
 import { useChatActions } from "@/components/chat/useChatActions";
-import type { Conversation, Member } from "@/lib/types";
+import type { Conversation } from "@/lib/types";
 import { useAuth } from "@/store/auth";
 import { useChat } from "@/store/chat";
 import { useUI } from "@/store/ui";
@@ -22,15 +21,13 @@ import { ChatColorPage } from "./ChatColorPage";
 export function ConversationDetails({ conv }: { conv: Conversation }) {
   const meId = useAuth((st) => st.me!.id);
   const refresh = useChat((st) => st.refreshConversation);
-  const upsert = useChat((st) => st.upsertConversation);
   const openModal = useUI((st) => st.openModal);
   const toast = useUI((st) => st.toast);
   const setDetailsOpen = useUI((st) => st.setDetailsOpen);
   const detailsPage = useUI((st) => st.detailsPage);
   const setDetailsPage = useUI((st) => st.setDetailsPage);
-  const memberMenu = useMenu();
   const timerMenu = useMenu();
-  const [menuMember, setMenuMember] = useState<Member | null>(null);
+  const [memberQuery, setMemberQuery] = useState<string | null>(null);
 
   const isGroup = conv.type === "group";
   const isAdmin = isGroup && conv.my_role === "admin";
@@ -43,41 +40,6 @@ export function ConversationDetails({ conv }: { conv: Conversation }) {
     } catch (e) {
       toast(e instanceof ApiError ? e.message : "Something went wrong");
     }
-  };
-
-  const memberItems = (m: Member): MenuItem[] => {
-    const name = m.user.nickname || m.user.display_name;
-    const items: MenuItem[] = [{ label: `Message ${name}`, icon: "chat", onSelect: () => void openChatWithUser(m.user.id) }];
-    if (!m.user.is_contact) {
-      items.push({
-        label: "Add to contacts",
-        icon: "userPlus",
-        onSelect: () => run(async () => api.addContact({ phone: m.user.phone }).then(() => refresh(conv.id)), `${name} added to contacts`),
-      });
-    }
-    if (isAdmin) {
-      items.push(
-        { label: "", divider: true, onSelect: () => {} },
-        m.role === "admin"
-          ? { label: "Remove as admin", icon: "shield", onSelect: () => run(async () => upsert(await api.setRole(conv.id, m.user.id, "member")), `${name} is no longer an admin`) }
-          : { label: "Make admin", icon: "shield", onSelect: () => run(async () => upsert(await api.setRole(conv.id, m.user.id, "admin")), `${name} is now an admin`) },
-        {
-          label: "Remove from group",
-          icon: "trash",
-          danger: true,
-          onSelect: () =>
-            openModal({
-              kind: "confirm",
-              title: `Remove ${name}?`,
-              body: `${name} will be removed from "${conv.title}".`,
-              confirmLabel: "Remove",
-              danger: true,
-              onConfirm: () => run(async () => api.removeMember(conv.id, m.user.id).then(() => refresh(conv.id)), `${name} removed`),
-            }),
-        },
-      );
-    }
-    return items;
   };
 
   const conversations = useChat((st) => st.conversations);
@@ -144,8 +106,19 @@ export function ConversationDetails({ conv }: { conv: Conversation }) {
           ) : (
             <div className={s.name}>{conv.title}</div>
           )}
-          {isGroup && <div className={s.sub}>{conv.members.length} members</div>}
-          {isGroup && conv.description && <div className={s.about}>{conv.description}</div>}
+          {isGroup &&
+            (conv.description ? (
+              <div className={s.about}>{conv.description}</div>
+            ) : (
+              <button
+                className={s.descPlaceholder}
+                onClick={() =>
+                  isAdmin ? openModal({ kind: "editGroup", conversationId: conv.id }) : toast("Only admins can edit the group description")
+                }
+              >
+                Add group description...
+              </button>
+            ))}
         </div>
 
         {!conv.is_note_to_self && (
@@ -160,7 +133,7 @@ export function ConversationDetails({ conv }: { conv: Conversation }) {
         )}
         {muteMenu.anchor && <Menu anchor={muteMenu.anchor} onClose={muteMenu.close} items={actions.muteItems} align="center" />}
 
-        <div className={s.card}>
+        <div className={`${s.card} ${s.cardTall}`}>
           {!conv.is_note_to_self &&
             item("timerOff", "Disappearing messages", () => {}, {
               desc: isGroup
@@ -203,7 +176,7 @@ export function ConversationDetails({ conv }: { conv: Conversation }) {
           })}
           {!conv.is_note_to_self && item("bell", "Notifications", () => setDetailsPage("notifications"))}
           {peer && !conv.is_note_to_self && item("shield", "View Safety Number", () => openModal({ kind: "safetyNumber", user: peer }))}
-          {isGroup && item("link", "Group link", "soon", { value: <span className={s.itemValue}>Off</span> })}
+          {isAdmin && item("link", "Group link", "soon", { value: <span className={s.itemValue}>Off</span> })}
         </div>
         {timerMenu.anchor && <Menu anchor={timerMenu.anchor} onClose={timerMenu.close} items={actions.timerItems} />}
         {nickMenu.anchor && peer && (
@@ -253,36 +226,74 @@ export function ConversationDetails({ conv }: { conv: Conversation }) {
 
         {isGroup && (
           <>
-            <div className={s.sectionTitle}>{conv.members.length} members</div>
+            <div className={s.sectionHead}>
+              {memberQuery === null ? (
+                <span className={s.sectionTitle}>{conv.members.length} members</span>
+              ) : (
+                <input
+                  autoFocus
+                  className={s.memberSearch}
+                  placeholder="Search members"
+                  value={memberQuery}
+                  onChange={(e) => setMemberQuery(e.target.value)}
+                  onKeyDown={(e) => e.key === "Escape" && setMemberQuery(null)}
+                />
+              )}
+              <button
+                className={s.sectionBtn}
+                aria-label={memberQuery === null ? "Search members" : "Close search"}
+                onClick={() => setMemberQuery(memberQuery === null ? "" : null)}
+              >
+                <Icon name={memberQuery === null ? "search" : "close"} size={20} />
+              </button>
+            </div>
             <div className={s.card}>
-              {isAdmin && (
-                <button className={s.member} onClick={() => openModal({ kind: "addMembers", conversationId: conv.id })}>
+              {memberQuery === null && (
+                <button
+                  className={s.member}
+                  onClick={() =>
+                    isAdmin ? openModal({ kind: "addMembers", conversationId: conv.id }) : toast("Only admins can add members")
+                  }
+                >
                   <span className={s.addIcon}>
                     <Icon name="plus" size={20} />
                   </span>
                   <span className={s.memberName}>Add members</span>
                 </button>
               )}
-              {conv.members.map((m) => {
-                const isMe = m.user.id === meId;
-                return (
-                  <button
-                    key={m.user.id}
-                    className={s.member}
-                    onClick={(e) => {
-                      if (isMe) return;
-                      setMenuMember(m);
-                      memberMenu.open(e);
-                    }}
-                  >
-                    <UserAvatar user={m.user} size={36} />
-                    <span className={s.memberBody}>
-                      <span className={s.memberName}>{isMe ? "You" : m.user.nickname || m.user.display_name}</span>
-                      {m.user.about && <span className={s.memberSub}>{m.user.about}</span>}
-                    </span>
-                    {m.role === "admin" && <span className={s.adminTag}>Admin</span>}
-                  </button>
-                );
+              {conv.members
+                .filter((m) =>
+                  memberQuery
+                    ? (m.user.id === meId ? "You" : m.user.nickname || m.user.display_name).toLowerCase().includes(memberQuery.toLowerCase())
+                    : true,
+                )
+                .map((m) => {
+                  const isMe = m.user.id === meId;
+                  return (
+                    <button
+                      key={m.user.id}
+                      className={s.member}
+                      onClick={() => openModal({ kind: "groupMember", conversationId: conv.id, userId: m.user.id })}
+                    >
+                      <UserAvatar user={m.user} size={30} />
+                      <span className={s.memberBody}>
+                        <span className={s.memberName}>{isMe ? "You" : m.user.nickname || m.user.display_name}</span>
+                        {isMe && (
+                          <span className={s.memberSub}>
+                            Add member label
+                            <Icon name="chevronRight" size={14} strokeWidth={2} />
+                          </span>
+                        )}
+                      </span>
+                      {m.role === "admin" && <span className={s.adminTag}>Admin</span>}
+                    </button>
+                  );
+                })}
+            </div>
+            <div className={s.card}>
+              {item("tag", "Member label", () => openModal({ kind: "comingSoon", title: "Member label" }))}
+              {item("users", "Requests & Invites", () => openModal({ kind: "comingSoon", title: "Requests & Invites" }), {
+                value: <span className={s.itemValue}>0</span>,
               })}
             </div>
           </>
@@ -294,13 +305,10 @@ export function ConversationDetails({ conv }: { conv: Conversation }) {
             {conv.is_blocked
               ? item("block", "Unblock", () => void actions.unblock(), { danger: true })
               : item("block", isGroup ? "Block group" : "Block", actions.confirmBlock, { danger: true })}
-            {!isGroup && item("alert", "Report spam", actions.confirmReportSpam, { danger: true })}
+            {item("alert", "Report spam", actions.confirmReportSpam, { danger: true })}
           </div>
         )}
       </div>
-      {memberMenu.anchor && menuMember && (
-        <Menu anchor={memberMenu.anchor} onClose={memberMenu.close} items={memberItems(menuMember)} />
-      )}
     </div>
   );
 }

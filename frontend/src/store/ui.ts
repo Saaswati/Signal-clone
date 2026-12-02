@@ -38,7 +38,8 @@ export type Modal =
   | { kind: "contactAbout"; userId: number }
   | { kind: "signalConnection"; userId: number }
   | { kind: "nickname"; userId: number }
-  | { kind: "addToGroup"; userId: number };
+  | { kind: "addToGroup"; userId: number }
+  | { kind: "groupMember"; conversationId: number; userId: number };
 
 export interface Toast {
   id: number;

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
 import { Avatar, ConversationAvatar, UserAvatar } from "@/components/common/Avatar";
 import { Button, RoundCheck, fieldStyles, soonProps } from "@/components/common/Controls";
-import { Icon } from "@/components/common/Icon";
+import { Icon, type IconName } from "@/components/common/Icon";
 import { Modal } from "@/components/common/Modal";
 import { StatusIcon } from "@/components/chat/MessageStatus";
 import { SHORTCUTS } from "@/hooks/useKeyboardShortcuts";
@@ -67,6 +67,8 @@ export function ModalHost() {
       return <Nickname userId={modal.userId} onClose={close} />;
     case "addToGroup":
       return <AddToGroup userId={modal.userId} onClose={close} />;
+    case "groupMember":
+      return <GroupMember conversationId={modal.conversationId} userId={modal.userId} onClose={close} />;
     case "contactAbout":
       return <ContactAbout userId={modal.userId} onClose={close} />;
     case "signalConnection":
@@ -114,6 +116,145 @@ function Confirm({ modal, onClose }: { modal: Extract<ModalState, { kind: "confi
 /** The "About" card Signal opens from the name in a chat's hero: big
  * avatar, then name, Signal Connection, phone number (only when you have
  * it in your contacts) and the groups you share. */
+/** Popup shown when you click someone in a group's member list: avatar,
+ * name (opens their About card), Message / Video / Voice, then actions. */
+function GroupMember({ conversationId, userId, onClose }: { conversationId: number; userId: number; onClose: () => void }) {
+  const conv = useChat((st) => st.conversations[conversationId]);
+  const upsert = useChat((st) => st.upsertConversation);
+  const refresh = useChat((st) => st.refreshConversation);
+  const openModal = useUI((st) => st.openModal);
+  const toast = useUI((st) => st.toast);
+  const meId = useAuth((st) => st.me!.id);
+  const member = conv?.members.find((m) => m.user.id === userId);
+  if (!conv || !member) return null;
+  const user = member.user;
+  const name = user.nickname || user.display_name;
+  const isAdmin = conv.my_role === "admin";
+
+  // Your own row: big avatar plus profile / member label / QR code.
+  if (userId === meId) {
+    const selfRow = (icon: IconName, label: string, onClick: () => void, chevron = true) => (
+      <button className={s.selfRow} onClick={onClick}>
+        <Icon name={icon} size={20} />
+        <span>{label}</span>
+        {chevron && <Icon name="chevronRight" size={16} strokeWidth={2} className={s.aboutChevron} />}
+      </button>
+    );
+    return (
+      <div className={fieldStyles.overlay} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+        <div className={s.selfCard} role="dialog" aria-modal="true" aria-label="You">
+          <button className={`${s.aboutClose} ${s.memberClose}`} onClick={onClose} aria-label="Close" data-autofocus>
+            <Icon name="close" size={18} strokeWidth={2.2} />
+          </button>
+          <div className={s.aboutAvatar}>
+            <UserAvatar user={user} size={180} />
+          </div>
+          <div className={s.selfRows}>
+            {selfRow("user", user.display_name, () => {
+              onClose();
+              const ui = useUI.getState();
+              ui.setNav("settings");
+              ui.setSettingsSection("profile");
+            })}
+            {selfRow("tag", "Add a member label", () => openModal({ kind: "comingSoon", title: "Member label" }))}
+            {selfRow("qr", "Your QR code", () => openModal({ kind: "qrCode" }), false)}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const run = async (fn: () => Promise<unknown>, ok: string) => {
+    try {
+      await fn();
+      toast(ok);
+    } catch (e) {
+      toast(e instanceof ApiError ? e.message : "Something went wrong");
+    }
+  };
+
+  const action = (icon: IconName, label: string, onClick?: () => void) => (
+    <button className={s.memberQuick} {...(onClick ? { onClick } : soonProps)}>
+      <span className={s.memberQuickIcon}>
+        <Icon name={icon} size={20} />
+      </span>
+      {label}
+    </button>
+  );
+  const row = (icon: IconName, label: string, onClick: () => void, danger?: boolean) => (
+    <button className={`${s.memberRow} ${danger ? s.memberRowDanger : ""}`} onClick={onClick}>
+      <Icon name={icon} size={20} />
+      <span>{label}</span>
+    </button>
+  );
+
+  return (
+    <div className={fieldStyles.overlay} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div className={s.memberCard} role="dialog" aria-modal="true" aria-label={name}>
+        <button className={`${s.aboutClose} ${s.memberClose}`} onClick={onClose} aria-label="Close" data-autofocus>
+          <Icon name="close" size={18} strokeWidth={2.2} />
+        </button>
+        <div className={s.memberHead}>
+          <UserAvatar user={user} size={68} />
+          <button className={s.memberName} onClick={() => openModal({ kind: "contactAbout", userId })}>
+            <span>{name}</span>
+            <Icon name="chevronRight" size={20} strokeWidth={2.2} />
+          </button>
+        </div>
+        <div className={s.memberQuicks}>
+          {action("chat", "Message", () => {
+            onClose();
+            void openChatWithUser(userId);
+          })}
+          {action("video", "Video")}
+          {action("phone", "Voice")}
+        </div>
+        <div className={s.memberDivider} />
+        <div className={s.memberRows}>
+          {row("edit", "Nickname", () => openModal({ kind: "nickname", userId }))}
+          {row("block", "Block", () =>
+            openModal({
+              kind: "confirm",
+              title: `Block ${name}?`,
+              body: "Blocked people won't be able to call you or send you messages.",
+              confirmLabel: "Block",
+              danger: true,
+              onConfirm: () => run(() => api.blockUser(userId), `${name} blocked`),
+            }),
+          )}
+          {row("shield", "View safety number", () => openModal({ kind: "safetyNumber", user }))}
+          {row("plusCircle", "Add to another group", () => openModal({ kind: "addToGroup", userId }))}
+          {isAdmin &&
+            (member.role === "admin"
+              ? row("shield", "Remove as admin", () => {
+                  onClose();
+                  void run(async () => upsert(await api.setRole(conversationId, userId, "member")), `${name} is no longer an admin`);
+                })
+              : row("shield", "Make admin", () => {
+                  onClose();
+                  void run(async () => upsert(await api.setRole(conversationId, userId, "admin")), `${name} is now an admin`);
+                }))}
+          {isAdmin &&
+            row(
+              "logout",
+              "Remove from group",
+              () =>
+                openModal({
+                  kind: "confirm",
+                  title: `Remove ${name}?`,
+                  body: `${name} will be removed from "${conv.title}".`,
+                  confirmLabel: "Remove",
+                  danger: true,
+                  onConfirm: () => run(() => api.removeMember(conversationId, userId).then(() => refresh(conversationId)), `${name} removed`),
+                }),
+              true,
+            )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function ContactAbout({ userId, onClose }: { userId: number; onClose: () => void }) {
   const conversations = useChat((st) => st.conversations);
   const known = useChat((st) => st.users[userId]);

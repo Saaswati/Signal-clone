@@ -463,3 +463,144 @@
 .pillPrimary:disabled {
   opacity: 0.5;
 }
+
+/* ---------- Group member popup (click a member in chat settings) ---------- */
+.memberCard {
+  position: relative;
+  width: 268px;
+  max-width: calc(100vw - 32px);
+  padding: 20px 0 6px;
+  border-radius: 28px;
+  background: var(--about-bg);
+  color: var(--text-1);
+  box-shadow: var(--shadow-pop);
+  animation: pop-in 0.14s ease-out;
+}
+.memberClose {
+  top: 9px;
+  right: 10px;
+  background: var(--pop-btn);
+}
+.memberHead {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.memberName {
+  margin-top: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  padding: 0 16px;
+  font-family: inherit;
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 500;
+  color: var(--text-1);
+  cursor: pointer;
+}
+.memberName > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.memberQuicks {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+.memberQuick {
+  width: 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--text-1);
+}
+.memberQuickIcon {
+  width: 40px;
+  height: 30px;
+  border-radius: 15px;
+  display: grid;
+  place-items: center;
+  background: var(--pop-btn);
+}
+.memberQuick:hover .memberQuickIcon {
+  filter: brightness(1.15);
+}
+.memberDivider {
+  height: 1px;
+  margin: 15px 19px 0;
+  background: var(--about-card-border);
+}
+.memberRows {
+  display: flex;
+  flex-direction: column;
+  padding: 14px 6px 12px;
+}
+.memberRow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 27px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 15px;
+  text-align: left;
+  color: var(--text-1);
+}
+.memberRow:hover {
+  background: var(--row-hover);
+}
+.memberRowDanger {
+  color: var(--danger);
+}
+
+/* Your own row in a group: big avatar + a card of profile actions. */
+.selfCard {
+  position: relative;
+  width: 268px;
+  max-width: calc(100vw - 32px);
+  padding: 13px 13px 13px;
+  border-radius: 28px;
+  background: var(--about-bg);
+  color: var(--text-1);
+  box-shadow: var(--shadow-pop);
+  animation: pop-in 0.14s ease-out;
+}
+.selfRows {
+  display: flex;
+  flex-direction: column;
+  padding: 3px;
+  border-radius: 18px;
+  border: 1px solid var(--about-card-border);
+  background: var(--pop-card);
+}
+.selfRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 26px;
+  padding: 0 7px;
+  border-radius: 10px;
+  font-size: 15px;
+  text-align: left;
+  color: var(--text-1);
+}
+.selfRow > span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.selfRow:hover {
+  background: var(--row-hover);
+}

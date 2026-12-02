@@ -39,22 +39,31 @@
   color: var(--text-1);
   white-space: pre-wrap;
 }
+.descPlaceholder {
+  margin-top: 4px;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-2);
+  cursor: pointer;
+}
 
 /* Video / Audio / Mute / Search: a soft pill with the label underneath. */
 .quickActions {
   display: flex;
   justify-content: center;
   gap: 10px;
-  margin: 16px 0 20px;
+  margin: 16px 0 8px;
 }
 .quick {
-  width: 46px;
+  width: 40px;
+  white-space: nowrap;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 2px;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--text-1);
 }
 .quickIcon {
@@ -75,25 +84,62 @@
 
 /* Rounded cards holding rows, like Signal's settings groups. */
 .card {
-  margin-top: 16px;
-  padding: 6px 0;
-  border-radius: 16px;
+  margin-top: 14px;
+  padding: 3px;
+  border-radius: 18px;
   border: 1px solid var(--card-border);
   background: var(--card-bg);
 }
 .sectionTitle {
-  padding: 18px 13px 0;
-  font-size: 13px;
+  padding: 0 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--text-1);
+}
+/* "3 members" + member search button, above the members card. */
+.sectionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+  margin-top: 18px;
+  padding-right: 9px;
+}
+.sectionHead + .card {
+  margin-top: 6px;
+}
+.sectionBtn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--text-1);
+}
+.sectionBtn:hover {
+  background: var(--quick-bg);
+}
+.memberSearch {
+  flex: 1;
+  height: 32px;
+  margin: 0 8px 0 3px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: none;
+  outline: none;
+  background: var(--quick-bg);
+  color: var(--text-1);
+  font: inherit;
+  font-size: 14px;
 }
 .item {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 7px;
   width: 100%;
-  min-height: 40px;
-  padding: 6px 13px;
+  min-height: 30px;
+  padding: 4px 9px;
+  border-radius: 10px;
   text-align: left;
   cursor: pointer;
   color: var(--text-1);
@@ -107,7 +153,11 @@
   color: var(--text-1);
 }
 .item:hover {
-  background: var(--bg-hover);
+  background: var(--row-hover);
+}
+/* First card (timer / color / notifications) has taller rows. */
+.cardTall .item {
+  min-height: 36px;
 }
 .item[data-soon] {
   cursor: not-allowed;
@@ -179,15 +229,17 @@
 .member {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
-  min-height: 44px;
-  padding: 4px 13px;
+  min-height: 40px;
+  padding: 3px 9px;
+  border-radius: 10px;
+  font-size: 14px;
   color: var(--text-1);
   text-align: left;
 }
 .member:hover {
-  background: var(--bg-hover);
+  background: var(--row-hover);
 }
 .memberBody {
   flex: 1;
@@ -196,25 +248,35 @@
   flex-direction: column;
 }
 .memberName {
-  font-weight: 500;
+  flex: 1;
+  min-width: 0;
+  font-weight: 400;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .memberSub {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  align-self: flex-start;
   font-size: 13px;
+  font-weight: 500;
   color: var(--text-2);
+  cursor: pointer;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .adminTag {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--text-2);
 }
 .addIcon {
+  flex-shrink: 0;
   width: 28px;
   height: 28px;
+  margin: 0 1px;
   border-radius: 50%;
   background: var(--quick-bg);
   display: flex;

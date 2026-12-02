@@ -21,7 +21,7 @@ export function Avatar({ name, color, url, size = 48, kind = "user", online }: P
   return (
     <span
       className={s.avatar}
-      style={{ width: size, height: size, background: src ? undefined : bg, color: fg, fontSize: Math.round(size * 0.4) }}
+      style={{ width: size, height: size, background: src ? undefined : bg, color: fg, fontSize: Math.round(size * (size <= 36 ? 0.5 : 0.4)) }}
       aria-hidden="true"
     >
       {src ? (

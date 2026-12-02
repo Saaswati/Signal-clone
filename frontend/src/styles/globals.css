@@ -50,6 +50,9 @@
   --chip-unverified-fg: #c2421b;
   --about-bg: #f4f4f4;
   --about-card: #ffffff;
+  --pop-btn: #e6e6e6;
+  --pop-card: #ffffff;
+  --row-hover: #ebebeb;
   --about-card-border: #e4e4e4;
   --card-bg: #ffffff;
   --card-border: #e6e6e6;
@@ -128,8 +131,11 @@
   --chip-official-fg: #c3c5fa;
   --chip-unverified-bg: #4a2a20;
   --chip-unverified-fg: #f29a7c;
-  --about-bg: #2b2b2b;
+  --about-bg: #303030;
   --about-card: #1f1f1f;
+  --pop-btn: #3b3b3b;
+  --pop-card: #393939;
+  --row-hover: #383838;
   --about-card-border: #3a3a3a;
   --card-bg: #232323;
   --card-border: #2e2e2e;
