@@ -109,6 +109,8 @@ function MessageBubbleImpl({ m, conv, own, first, last, flash, onQuoteClick }: P
   const now = useNow();
   const menu = useMenu();
   const [pickerAnchor, setPickerAnchor] = useState<DOMRect | null>(null);
+  // Opened from the heart+ button (centred on it) or the menu (over the bubble).
+  const [pickerFromButton, setPickerFromButton] = useState(false);
   const refreshConversation = useChat((st) => st.refreshConversation);
   const startSelect = useUI((st) => st.startSelect);
   const toggleSelect = useUI((st) => st.toggleSelect);
@@ -162,7 +164,14 @@ function MessageBubbleImpl({ m, conv, own, first, last, flash, onQuoteClick }: P
     // On touch screens there are no hover buttons, so reply/react live here.
     ...(touch && canInteract
       ? [
-          { label: "React", icon: "heartPlus" as const, onSelect: () => setPickerAnchor(bubbleRef.current!.getBoundingClientRect()) },
+          {
+            label: "React",
+            icon: "heartPlus" as const,
+            onSelect: () => {
+              setPickerFromButton(false);
+              setPickerAnchor(bubbleRef.current!.getBoundingClientRect());
+            },
+          },
           { label: "Reply", icon: "reply" as const, onSelect: reply },
           ...(file ? [{ label: "Download", icon: "download" as const, onSelect: download }] : []),
         ]
@@ -340,7 +349,10 @@ function MessageBubbleImpl({ m, conv, own, first, last, flash, onQuoteClick }: P
               className={s.actionBtn}
               aria-label="React"
               data-tip="React"
-              onClick={() => setPickerAnchor(bubbleRef.current!.getBoundingClientRect())}
+              onClick={(e) => {
+                setPickerFromButton(true);
+                setPickerAnchor(e.currentTarget.getBoundingClientRect());
+              }}
             >
               <Icon name="heartPlus" size={22} strokeWidth={1.7} />
             </button>
@@ -365,7 +377,7 @@ function MessageBubbleImpl({ m, conv, own, first, last, flash, onQuoteClick }: P
       {pickerAnchor && (
         <ReactionPicker
           anchor={pickerAnchor}
-          align={own ? "end" : "start"}
+          align={pickerFromButton ? "center" : own ? "end" : "start"}
           selected={myReaction}
           onPick={react}
           onClose={() => setPickerAnchor(null)}
