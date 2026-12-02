@@ -79,14 +79,21 @@ export function ChatHeader({ conv }: { conv: Conversation }) {
   // Signal: with chat settings open, the header is just a back arrow
   // (plus the sub-page title, e.g. "Notifications").
   if (detailsOpen) {
-    const sub = detailsPage === "notifications" ? "Notifications" : detailsPage === "color" ? "Chat Color" : null;
+    const SUB_TITLES = { notifications: "Notifications", whileMuted: "While muted", color: "Chat Color" } as const;
+    const sub = detailsPage === "main" ? null : SUB_TITLES[detailsPage];
     return (
       <header className={`${s.header} ${s.headerBare}`}>
         <IconButton
           icon="back"
           label="Back"
           size={22}
-          onClick={() => (sub ? useUI.getState().setDetailsPage("main") : setDetailsOpen(false))}
+          onClick={() =>
+            detailsPage === "whileMuted"
+              ? useUI.getState().setDetailsPage("notifications")
+              : sub
+                ? useUI.getState().setDetailsPage("main")
+                : setDetailsOpen(false)
+          }
         />
         {sub && <h2 className={s.headerPageTitle}>{sub}</h2>}
       </header>

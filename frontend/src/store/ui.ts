@@ -49,7 +49,7 @@ export interface Toast {
 }
 
 /** Sub-pages of the chat settings panel. */
-export type DetailsPage = "main" | "notifications" | "color";
+export type DetailsPage = "main" | "notifications" | "whileMuted" | "color";
 
 interface UIState {
   nav: NavTab;

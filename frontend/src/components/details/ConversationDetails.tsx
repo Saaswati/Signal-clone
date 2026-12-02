@@ -15,7 +15,7 @@ import { useAuth } from "@/store/auth";
 import { useChat } from "@/store/chat";
 import { useUI } from "@/store/ui";
 import s from "./details.module.css";
-import { NotificationsPage } from "./NotificationsPage";
+import { NotificationsPage, WhileMutedPage } from "./NotificationsPage";
 import { ChatColorPage } from "./ChatColorPage";
 
 export function ConversationDetails({ conv }: { conv: Conversation }) {
@@ -91,6 +91,7 @@ export function ConversationDetails({ conv }: { conv: Conversation }) {
   };
 
   if (detailsPage === "notifications") return <NotificationsPage conv={conv} />;
+  if (detailsPage === "whileMuted") return <WhileMutedPage conv={conv} />;
   if (detailsPage === "color") return <ChatColorPage conv={conv} />;
 
   return (
