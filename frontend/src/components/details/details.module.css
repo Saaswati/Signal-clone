@@ -101,7 +101,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 32px;
+  min-height: 20px;
   margin-top: 18px;
   padding-right: 9px;
 }
@@ -155,9 +155,9 @@
 .item:hover {
   background: var(--row-hover);
 }
-/* First card (timer / color / notifications) has taller rows. */
-.cardTall .item {
-  min-height: 36px;
+/* Rows with a pill, dot or button on the right are taller. */
+.itemTall {
+  min-height: 41px;
 }
 .item[data-soon] {
   cursor: not-allowed;
@@ -237,6 +237,12 @@
   font-size: 14px;
   color: var(--text-1);
   text-align: left;
+}
+.memberCompact {
+  min-height: 37px;
+}
+.memberCompact .addIcon {
+  margin: 0;
 }
 .member:hover {
   background: var(--row-hover);

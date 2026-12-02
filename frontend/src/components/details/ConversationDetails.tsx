@@ -65,12 +65,12 @@ export function ConversationDetails({ conv }: { conv: Conversation }) {
     icon: IconName,
     label: string,
     onClick?: (() => void) | "soon",
-    opts: { value?: React.ReactNode; danger?: boolean; desc?: string } = {},
+    opts: { value?: React.ReactNode; danger?: boolean; desc?: string; tall?: boolean } = {},
   ) => (
     <div
       role="button"
       tabIndex={onClick === "soon" ? -1 : 0}
-      className={`${s.item} ${opts.danger ? s.danger : ""}`}
+      className={`${s.item} ${opts.danger ? s.danger : ""} ${opts.value || opts.tall ? s.itemTall : ""}`}
       {...(onClick === "soon"
         ? soonProps
         : { onClick, onKeyDown: (e: React.KeyboardEvent) => e.key === "Enter" && onClick?.() })}
@@ -133,7 +133,7 @@ export function ConversationDetails({ conv }: { conv: Conversation }) {
         )}
         {muteMenu.anchor && <Menu anchor={muteMenu.anchor} onClose={muteMenu.close} items={actions.muteItems} align="center" />}
 
-        <div className={`${s.card} ${s.cardTall}`}>
+        <div className={s.card}>
           {!conv.is_note_to_self &&
             item("timerOff", "Disappearing messages", () => {}, {
               desc: isGroup
@@ -158,6 +158,7 @@ export function ConversationDetails({ conv }: { conv: Conversation }) {
           {peer &&
             !conv.is_note_to_self &&
             item("edit", "Nickname", () => openModal({ kind: "nickname", userId: peer.id }), {
+              tall: true,
               value: peer.nickname ? (
                 <button
                   className={s.moreBtn}
@@ -197,11 +198,13 @@ export function ConversationDetails({ conv }: { conv: Conversation }) {
 
         {peer && !conv.is_note_to_self && (
           <>
-            <div className={s.sectionTitle}>
-              {groups.length ? `${groups.length} group${groups.length === 1 ? "" : "s"} in common` : "No groups in common"}
+            <div className={s.sectionHead}>
+              <span className={s.sectionTitle}>
+                {groups.length ? `${groups.length} group${groups.length === 1 ? "" : "s"} in common` : "No groups in common"}
+              </span>
             </div>
             <div className={s.card}>
-              <button className={s.member} onClick={() => openModal({ kind: "addToGroup", userId: peer.id })}>
+              <button className={`${s.member} ${s.memberCompact}`} onClick={() => openModal({ kind: "addToGroup", userId: peer.id })}>
                 <span className={s.addIcon}>
                   <Icon name="plus" size={20} />
                 </span>
@@ -210,7 +213,7 @@ export function ConversationDetails({ conv }: { conv: Conversation }) {
               {groups.map((g) => (
                 <button
                   key={g.id}
-                  className={s.member}
+                  className={`${s.member} ${s.memberCompact}`}
                   onClick={() => {
                     setDetailsOpen(false);
                     useChat.getState().select(g.id);
