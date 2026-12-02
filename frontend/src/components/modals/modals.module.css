@@ -467,18 +467,20 @@
 /* ---------- Group member popup (click a member in chat settings) ---------- */
 .memberCard {
   position: relative;
-  width: 268px;
+  width: 320px;
   max-width: calc(100vw - 32px);
-  padding: 20px 0 6px;
-  border-radius: 28px;
+  padding: 23px 0 10px;
+  border-radius: 32px;
   background: var(--about-bg);
   color: var(--text-1);
   box-shadow: var(--shadow-pop);
   animation: pop-in 0.14s ease-out;
 }
 .memberClose {
-  top: 9px;
-  right: 10px;
+  top: 13px;
+  right: 14px;
+  width: 32px;
+  height: 32px;
   background: var(--pop-btn);
 }
 .memberHead {
@@ -487,7 +489,7 @@
   align-items: center;
 }
 .memberName {
-  margin-top: 10px;
+  margin-top: 13px;
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -508,24 +510,24 @@
 .memberQuicks {
   display: flex;
   justify-content: center;
-  gap: 10px;
-  margin-top: 10px;
+  gap: 12px;
+  margin-top: 19px;
 }
 .memberQuick {
-  width: 40px;
+  width: 48px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 5px;
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
   color: var(--text-1);
 }
 .memberQuickIcon {
-  width: 40px;
-  height: 30px;
-  border-radius: 15px;
+  width: 48px;
+  height: 36px;
+  border-radius: 18px;
   display: grid;
   place-items: center;
   background: var(--pop-btn);
@@ -535,23 +537,23 @@
 }
 .memberDivider {
   height: 1px;
-  margin: 15px 19px 0;
+  margin: 23px 22px 0;
   background: var(--about-card-border);
 }
 .memberRows {
   display: flex;
   flex-direction: column;
-  padding: 14px 6px 12px;
+  padding: 17px 6px 13px;
 }
 .memberRow {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 12px;
   width: 100%;
-  min-height: 27px;
-  padding: 0 12px;
-  border-radius: 8px;
-  font-size: 15px;
+  min-height: 32px;
+  padding: 0 17px;
+  border-radius: 10px;
+  font-size: 14px;
   text-align: left;
   color: var(--text-1);
 }
@@ -565,14 +567,17 @@
 /* Your own row in a group: big avatar + a card of profile actions. */
 .selfCard {
   position: relative;
-  width: 268px;
+  width: 320px;
   max-width: calc(100vw - 32px);
-  padding: 13px 13px 13px;
-  border-radius: 28px;
+  padding: 16px;
+  border-radius: 32px;
   background: var(--about-bg);
   color: var(--text-1);
   box-shadow: var(--shadow-pop);
   animation: pop-in 0.14s ease-out;
+}
+.selfCard .aboutAvatar {
+  margin-bottom: 15px;
 }
 .selfRows {
   display: flex;
@@ -585,12 +590,12 @@
 .selfRow {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   width: 100%;
-  min-height: 26px;
-  padding: 0 7px;
+  min-height: 31px;
+  padding: 0 10px;
   border-radius: 10px;
-  font-size: 15px;
+  font-size: 14px;
   text-align: left;
   color: var(--text-1);
 }

@@ -106,8 +106,8 @@
   width: fit-content;
   min-width: 214px;
   max-width: min(360px, calc(100% - 32px));
-  margin: 46px auto 0;
-  padding: 72px 20px 20px;
+  margin: 33px auto 0;
+  padding: 67px 20px 20px;
   border: 1px solid var(--hero-border);
   border-radius: 28px;
   display: flex;
@@ -117,7 +117,7 @@
 }
 .heroAvatar {
   position: absolute;
-  top: -14px;
+  top: -17px;
   left: 50%;
   transform: translateX(-50%);
 }
@@ -173,7 +173,7 @@
   white-space: nowrap;
 }
 .heroChip {
-  margin-top: 10px;
+  margin-top: 8px;
   height: 26px;
   padding: 0 9px 0 7px;
   border-radius: 13px;
@@ -192,6 +192,7 @@
   color: var(--text-2);
 }
 .heroAbout {
+  max-width: 216px;
   margin-top: 16px;
   font-size: 13px;
   line-height: 18px;

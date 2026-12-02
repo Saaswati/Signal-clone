@@ -97,7 +97,7 @@ export function ConversationDetails({ conv }: { conv: Conversation }) {
     <div className={s.panel}>
       <div className={s.inner}>
         <div className={s.top}>
-          <ConversationAvatar conv={conv} size={68} />
+          <ConversationAvatar conv={conv} size={80} />
           {peer && !conv.is_note_to_self ? (
             <button className={`${s.name} ${s.nameLink}`} onClick={() => openModal({ kind: "contactAbout", userId: peer.id })}>
               <span>{conv.title}</span>
@@ -219,7 +219,7 @@ export function ConversationDetails({ conv }: { conv: Conversation }) {
                     useChat.getState().select(g.id);
                   }}
                 >
-                  <ConversationAvatar conv={g} size={28} />
+                  <ConversationAvatar conv={g} size={32} />
                   <span className={s.memberName}>{g.title}</span>
                 </button>
               ))}
@@ -253,7 +253,7 @@ export function ConversationDetails({ conv }: { conv: Conversation }) {
             <div className={s.card}>
               {memberQuery === null && (
                 <button
-                  className={s.member}
+                  className={`${s.member} ${s.memberCompact}`}
                   onClick={() =>
                     isAdmin ? openModal({ kind: "addMembers", conversationId: conv.id }) : toast("Only admins can add members")
                   }
@@ -278,7 +278,7 @@ export function ConversationDetails({ conv }: { conv: Conversation }) {
                       className={s.member}
                       onClick={() => openModal({ kind: "groupMember", conversationId: conv.id, userId: m.user.id })}
                     >
-                      <UserAvatar user={m.user} size={30} />
+                      <UserAvatar user={m.user} size={36} />
                       <span className={s.memberBody}>
                         <span className={s.memberName}>{isMe ? "You" : m.user.nickname || m.user.display_name}</span>
                         {isMe && (

@@ -279,7 +279,7 @@ function Hero({ conv }: { conv: Conversation }) {
   return (
     <div className={s.hero}>
       <span className={s.heroAvatar}>
-        <ConversationAvatar conv={conv} size={60} />
+        <ConversationAvatar conv={conv} size={72} />
       </span>
       {peer && !conv.is_note_to_self ? (
         <button className={`${s.heroName} ${s.heroNameLink}`} onClick={() => openModal({ kind: "contactAbout", userId: peer.id })}>

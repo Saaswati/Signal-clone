@@ -147,7 +147,7 @@ function GroupMember({ conversationId, userId, onClose }: { conversationId: numb
             <Icon name="close" size={18} strokeWidth={2.2} />
           </button>
           <div className={s.aboutAvatar}>
-            <UserAvatar user={user} size={180} />
+            <UserAvatar user={user} size={216} />
           </div>
           <div className={s.selfRows}>
             {selfRow("user", user.display_name, () => {
@@ -195,7 +195,7 @@ function GroupMember({ conversationId, userId, onClose }: { conversationId: numb
           <Icon name="close" size={18} strokeWidth={2.2} />
         </button>
         <div className={s.memberHead}>
-          <UserAvatar user={user} size={68} />
+          <UserAvatar user={user} size={80} />
           <button className={s.memberName} onClick={() => openModal({ kind: "contactAbout", userId })}>
             <span>{name}</span>
             <Icon name="chevronRight" size={20} strokeWidth={2.2} />
