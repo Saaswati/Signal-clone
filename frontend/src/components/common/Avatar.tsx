@@ -5,6 +5,8 @@ import type { Conversation, User } from "@/lib/types";
 import s from "./common.module.css";
 import { Icon } from "./Icon";
 
+const GROUP_COLORS = { bg: "#D4D4D4", fg: "#5F5F5F" };
+
 interface Props {
   name: string;
   color: string;
@@ -15,7 +17,8 @@ interface Props {
 }
 
 export function Avatar({ name, color, url, size = 48, kind = "user", online }: Props) {
-  const { bg, fg } = avatarColor(color);
+  // Signal draws groups without a photo as a grey tile, whatever their colour.
+  const { bg, fg } = kind === "group" ? GROUP_COLORS : avatarColor(color);
   const src = mediaUrl(url);
   const text = initials(name);
   return (
@@ -28,7 +31,7 @@ export function Avatar({ name, color, url, size = 48, kind = "user", online }: P
         // eslint-disable-next-line @next/next/no-img-element
         <img className={s.avatarImg} src={src} alt="" />
       ) : kind === "group" ? (
-        <Icon name="users" size={Math.round(size * 0.52)} />
+        <Icon name="group" size={size} strokeWidth={Math.max(0.75, 48 / size)} />
       ) : kind === "note" ? (
         <Icon name="note" size={Math.round(size * 0.66)} strokeWidth={1.7} />
       ) : text ? (

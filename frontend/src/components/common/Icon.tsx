@@ -184,6 +184,16 @@ const ICONS: Record<string, ReactNode> = {
       {P("M3.3 19a5.7 5.7 0 0 1 11.4 0 M16.8 6.2a3 3 0 0 1 0 5.6 M17.5 14.2a5 5 0 0 1 3.2 4.8")}
     </>
   ),
+  /** Signal's default group avatar, drawn on the whole tile (use size = avatar
+   * size). Measured from Signal Desktop: oval heads, flat-bottomed domes, the
+   * left person standing behind the right one. */
+  group: (
+    <>
+      <ellipse cx="9" cy="8.7" rx="1.75" ry="2.05" />
+      <ellipse cx="14.85" cy="8.7" rx="1.75" ry="2.05" />
+      {P("M9.6 12.65A3.5 3.5 0 0 0 5.5 16.1h3.9 M10.9 16.1a3.8 3.5 0 0 1 7.6 0Z")}
+    </>
+  ),
   userPlus: (
     <>
       <circle cx="10" cy="8.5" r="3.5" />
