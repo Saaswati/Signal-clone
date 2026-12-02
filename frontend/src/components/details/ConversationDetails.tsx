@@ -104,7 +104,10 @@ export function ConversationDetails({ conv }: { conv: Conversation }) {
               <Icon name="chevronRight" size={22} strokeWidth={2.2} />
             </button>
           ) : (
-            <div className={s.name}>{conv.title}</div>
+            <div className={s.name}>
+              {conv.title}
+              {conv.is_note_to_self && <Icon name="verified" size={26} className={s.nameBadge} />}
+            </div>
           )}
           {isGroup &&
             (conv.description ? (
@@ -121,21 +124,18 @@ export function ConversationDetails({ conv }: { conv: Conversation }) {
             ))}
         </div>
 
-        {!conv.is_note_to_self && (
-          <div className={s.quickActions}>
-            {quick("video", "Video", "soon")}
-            {!isGroup && quick("phone", "Audio", "soon")}
-            {conv.is_muted
-              ? quick("bellOff", "Muted", () => actions.unmute(), true)
-              : quick("bell", "Mute", (e) => muteMenu.open(e))}
-            {quick("search", "Search", openSearch)}
-          </div>
-        )}
+        <div className={s.quickActions}>
+          {!conv.is_note_to_self && quick("video", "Video", "soon")}
+          {!isGroup && !conv.is_note_to_self && quick("phone", "Audio", "soon")}
+          {conv.is_muted
+            ? quick("bellOff", "Muted", () => actions.unmute(), true)
+            : quick("bell", "Mute", (e) => muteMenu.open(e))}
+          {quick("search", "Search", openSearch)}
+        </div>
         {muteMenu.anchor && <Menu anchor={muteMenu.anchor} onClose={muteMenu.close} items={actions.muteItems} align="center" />}
 
         <div className={s.card}>
-          {!conv.is_note_to_self &&
-            item("timerOff", "Disappearing messages", () => {}, {
+          {item("timerOff", "Disappearing messages", () => {}, {
               desc: isGroup
                 ? "When enabled, messages sent and received in this group will disappear after they've been seen."
                 : "When enabled, messages sent and received in this 1:1 chat will disappear after they've been seen.",
@@ -175,7 +175,9 @@ export function ConversationDetails({ conv }: { conv: Conversation }) {
           {item("palette", "Chat color", () => setDetailsPage("color"), {
             value: <span className={s.colorDot} style={{ background: chatColor.background }} aria-label={chatColor.name} />,
           })}
-          {!conv.is_note_to_self && item("bell", "Notifications", () => setDetailsPage("notifications"))}
+          {item("bell", "Notifications", () => setDetailsPage("notifications"))}
+          {conv.is_note_to_self &&
+            item("media", "Media, links, and files", () => openModal({ kind: "comingSoon", title: "Media, links, and files" }))}
           {peer && !conv.is_note_to_self && item("shield", "View Safety Number", () => openModal({ kind: "safetyNumber", user: peer }))}
           {isAdmin && item("link", "Group link", "soon", { value: <span className={s.itemValue}>Off</span> })}
         </div>

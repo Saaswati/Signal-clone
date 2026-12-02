@@ -25,6 +25,11 @@
   gap: 4px;
   color: var(--text-1);
 }
+.nameBadge {
+  flex-shrink: 0;
+  margin-left: 4px;
+  color: var(--accent);
+}
 .nameLink {
   font-family: inherit;
   cursor: pointer;
@@ -35,12 +40,14 @@
 }
 .about {
   margin-top: 4px;
+  margin-bottom: 3px;
   font-size: 14px;
   color: var(--text-1);
   white-space: pre-wrap;
 }
 .descPlaceholder {
   margin-top: 4px;
+  margin-bottom: 3px;
   font-family: inherit;
   font-size: 14px;
   line-height: 20px;
@@ -53,7 +60,7 @@
   display: flex;
   justify-content: center;
   gap: 12px;
-  margin: 18px 0 6px;
+  margin: 16px 0 6px;
 }
 .quick {
   width: 48px;
